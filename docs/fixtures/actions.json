@@ -1,0 +1,33 @@
+{
+  "approve": {
+    "event_id": "sample-approve",
+    "action": "approve",
+    "approval_id": "22222222-2222-4222-8222-222222222222"
+  },
+  "decline": {
+    "event_id": "sample-decline",
+    "action": "decline",
+    "approval_id": "22222222-2222-4222-8222-222222222222"
+  },
+  "cancel": {
+    "event_id": "sample-cancel",
+    "action": "cancel",
+    "approval_id": "22222222-2222-4222-8222-222222222222"
+  },
+  "confirm": {
+    "event_id": "sample-confirm",
+    "action": "confirm",
+    "approval_id": "22222222-2222-4222-8222-222222222222"
+  },
+  "counteroffer": {
+    "event_id": "sample-counteroffer",
+    "action": "counteroffer",
+    "approval_id": "22222222-2222-4222-8222-222222222222",
+    "starts_at": "2031-02-10T15:00:00-05:00"
+  },
+  "escalate": {
+    "event_id": "sample-escalate",
+    "action": "escalate",
+    "approval_id": "22222222-2222-4222-8222-222222222222"
+  }
+}

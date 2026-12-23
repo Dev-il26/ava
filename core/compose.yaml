@@ -1,0 +1,107 @@
+x-common: &common
+  restart: "no"
+  logging:
+    driver: local
+    options: {max-size: "8m", max-file: "3"}
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 45s
+
+services:
+  db:
+    <<: *common
+    image: postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate environment first}
+      AVA_DB_PASSWORD: ${AVA_DB_PASSWORD:?missing}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?missing}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    command: ["postgres","-c","shared_buffers=64MB","-c","max_connections=28","-c","work_mem=2MB","-c","maintenance_work_mem=32MB","-c","log_min_error_statement=panic","-c","log_error_verbosity=terse"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [data]
+    mem_limit: 448m
+    cpus: 0.80
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 16
+      start_period: 15s
+
+  api:
+    <<: *common
+    build: {context: .}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      AVA_DB_HOST: db
+      AVA_DB_PASSWORD: ${AVA_DB_PASSWORD:?missing}
+      HARBOUR_OWNER: ${HARBOUR_OWNER:?missing}
+      HARBOUR_HOOK: ${HARBOUR_HOOK:?missing}
+      CEDAR_OWNER: ${CEDAR_OWNER:?missing}
+      CEDAR_HOOK: ${CEDAR_HOOK:?missing}
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [local, data]
+    mem_limit: 320m
+    cpus: 0.75
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=24m"]
+    cap_drop: ["ALL"]
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  n8n:
+    <<: *common
+    profiles: ["automation"]
+    image: n8nio/n8n:3.7.4@sha256:4081c664e5529bf7c67ef82a95c843a3d2ab7e338f710e8ce6c69d4719e0105c
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: db
+      DB_POSTGRESDB_DATABASE: ava_automation
+      DB_POSTGRESDB_USER: ava_n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?missing}
+      DB_POSTGRESDB_POOL_SIZE: "3"
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?missing}
+      TZ: America/Toronto
+      GENERIC_TIMEZONE: America/Toronto
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_LISTEN_ADDRESS: "0.0.0.0"
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_LOG_FORMAT: json
+      NODE_OPTIONS: "--max-old-space-size=512"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "72"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "250"
+    volumes: ["n8ndata:/home/node/.n8n"]
+    ports: ["127.0.0.1:5678:5678"]
+    networks: [local, data]
+    mem_limit: 1152m
+    cpus: 1.00
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 8s
+      retries: 16
+      start_period: 60s
+
+networks:
+  data: {internal: true}
+  local: {}
+volumes:
+  pgdata: {}
+  n8ndata: {}

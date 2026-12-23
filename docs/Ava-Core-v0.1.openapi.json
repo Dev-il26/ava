@@ -1,0 +1,1517 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ava Core",
+    "version": "0.1.0",
+    "description": "Unmodified release 0.1.0, local fictional use only. Owner approve plus a fixture calendar can return confirmed. This is never proof of a live booking. See Ava-Core-v0.1-Contract.md. The companion provider policy is separate."
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Process liveness",
+        "operationId": "live_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Process liveness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Database, schema and row security",
+        "operationId": "ready_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Database, schema and row security",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{business}/webhooks/viewing": {
+      "post": {
+        "summary": "Signed viewing intake",
+        "operationId": "webhook_v1__business__webhooks_viewing_post",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "X-Ava-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,12}$"
+            },
+            "description": "Epoch seconds in ASCII decimal. Within 300 seconds either side of server time."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed viewing intake",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time, duplicate ID, conflicting call or slot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16384 bytes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SignedIntake": []
+          }
+        ],
+        "description": "No Vapi-native webhook. Verify the upstream provider independently. Retries can be re-signed with fresh headers and the same event_id and validated content.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Intake"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{business}/appointments/{appointment}/actions": {
+      "post": {
+        "summary": "Owner decision including approve, counteroffer, confirm or cancel",
+        "operationId": "change_v1__business__appointments__appointment__actions_post",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "appointment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Owner decision including approve, counteroffer, confirm or cancel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or foreign appointment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time, duplicate ID, conflicting call or slot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Owner": []
+          }
+        ],
+        "description": "HTTP 200 duplicate=true may describe an old status. Re-read the current appointment. Never use fixture confirmation to claim a live booking."
+      }
+    },
+    "/v1/{business}/appointments/{appointment}": {
+      "get": {
+        "summary": "Current appointment and chronologically ordered history",
+        "operationId": "read_v1__business__appointments__appointment__get",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "appointment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current appointment and chronologically ordered history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or foreign appointment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Owner": []
+          }
+        ]
+      }
+    },
+    "/v1/{business}/queue": {
+      "get": {
+        "summary": "At most 100 open tasks by due time",
+        "operationId": "queue_v1__business__queue_get",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 100 open tasks by due time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QueueRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Owner": []
+          }
+        ]
+      }
+    },
+    "/v1/{business}/integrations": {
+      "get": {
+        "summary": "Provider names only",
+        "operationId": "integrations_v1__business__integrations_get",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider names only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Integration"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Owner": []
+          }
+        ]
+      }
+    },
+    "/v1/{business}/integrations/ai/{provider}": {
+      "put": {
+        "summary": "Switch the local preview builder",
+        "operationId": "switch_provider_v1__business__integrations_ai__provider__put",
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "short",
+                "template"
+              ],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Switch the local preview builder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integration"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid signature, timestamp, business or bearer key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or readiness failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Owner": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Decision": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Event Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline",
+              "confirm",
+              "cancel",
+              "counteroffer",
+              "escalate"
+            ],
+            "title": "Action"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Approval Id"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "action",
+          "approval_id"
+        ],
+        "title": "Decision",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "counteroffer"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "starts_at"
+              ],
+              "properties": {
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "starts_at": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Use the approval_id for the current slot revision. Only counteroffer uses a new starts_at. Do not send provider evidence or a revision field."
+      },
+      "Buyer": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "maxLength": 100,
+            "minLength": 2,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Full Name",
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "title": "Phone",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Email"
+          }
+        },
+        "required": [
+          "full_name",
+          "phone"
+        ],
+        "title": "Buyer",
+        "type": "object"
+      },
+      "Intake": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "call_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Call Id",
+            "type": "string",
+            "description": "Unique external call reference per business. A new event ID does not permit reusing a call."
+          },
+          "source": {
+            "enum": [
+              "fixture",
+              "vapi-adapter",
+              "local-adapter"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/Buyer"
+          },
+          "listing_ref": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Listing Ref",
+            "type": "string"
+          },
+          "agent": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Agent",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Slots",
+            "type": "array",
+            "uniqueItems": true,
+            "description": "One to three future, distinct instants with UTC offsets, aligned to 30-minute UTC boundaries. First is requested."
+          }
+        },
+        "required": [
+          "event_id",
+          "call_id",
+          "source",
+          "buyer",
+          "listing_ref",
+          "agent",
+          "slots"
+        ],
+        "title": "Intake",
+        "type": "object"
+      },
+      "ActionReceipt": {
+        "type": "object",
+        "required": [
+          "business",
+          "appointment_id",
+          "approval_id",
+          "revision",
+          "status",
+          "duplicate"
+        ],
+        "properties": {
+          "business": {
+            "type": "string"
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntakeReceipt": {
+        "type": "object",
+        "required": [
+          "business",
+          "appointment_id",
+          "approval_id",
+          "revision",
+          "status",
+          "duplicate",
+          "customer_created",
+          "customer_id"
+        ],
+        "properties": {
+          "business": {
+            "type": "string"
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "customer_created": {
+            "type": "boolean"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Customer": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "full_name",
+          "phone",
+          "email",
+          "created_at"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Call": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "customer_id",
+          "external_id",
+          "source",
+          "received_at"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Approval": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "appointment_id",
+          "revision",
+          "starts_at",
+          "status",
+          "source",
+          "decided_at",
+          "created_at"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "withdrawn",
+              "superseded",
+              "declined"
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Task": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "appointment_id",
+          "owner_ref",
+          "next_action",
+          "status",
+          "due_at"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_ref": {
+            "type": "string"
+          },
+          "next_action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "cancelled"
+            ]
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FollowUp": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "appointment_id",
+          "due_at",
+          "status"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "escalated",
+              "resolved",
+              "cancelled"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Audit": {
+        "type": "object",
+        "required": [
+          "action",
+          "prior_state",
+          "new_state",
+          "revision",
+          "occurred_at",
+          "actor"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approve",
+              "decline",
+              "counteroffer",
+              "confirm",
+              "cancel",
+              "escalate"
+            ]
+          },
+          "prior_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending_approval",
+                  "approved",
+                  "confirmed",
+                  "declined",
+                  "cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_state": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "signed_hook",
+              "local_owner"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Preview": {
+        "type": "object",
+        "required": [
+          "status",
+          "provider",
+          "buyer_text"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "preview_only"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "buyer_text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Appointment": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "id",
+          "call_id",
+          "listing_ref",
+          "agent",
+          "starts_at",
+          "alternatives",
+          "revision",
+          "status",
+          "updated_at",
+          "tz",
+          "customer",
+          "call",
+          "approvals",
+          "task",
+          "follow_up",
+          "history",
+          "delivery"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "call_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listing_ref": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tz": {
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          },
+          "call": {
+            "$ref": "#/components/schemas/Call"
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Approval"
+            }
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          },
+          "follow_up": {
+            "$ref": "#/components/schemas/FollowUp"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Audit"
+            }
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/Preview"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QueueRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "listing_ref",
+          "status",
+          "starts_at",
+          "owner_ref",
+          "next_action",
+          "due_at",
+          "overdue",
+          "approval_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listing_ref": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "owner_ref": {
+            "type": "string"
+          },
+          "next_action": {
+            "type": "string"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Integration": {
+        "type": "object",
+        "required": [
+          "kind",
+          "provider"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Live": {
+        "type": "object",
+        "required": [
+          "service",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "ava-core"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "alive"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "0.1.0"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Ready": {
+        "type": "object",
+        "required": [
+          "service",
+          "status"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "ava-core"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "Owner": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Opaque tenant owner key. Never distribute to a phone/browser client."
+      },
+      "SignedIntake": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Ava-Signature",
+        "description": "Lowercase 64-character hex HMAC-SHA256 using tenant hook key text over UTF-8 business + '.' + epochSeconds + '.' then exact unmodified body bytes. X-Ava-Timestamp required. Body limit 16384 bytes."
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Local release API"
+    }
+  ],
+  "x-release-sha256": "7dbc1c00211e85f18b1a8c96ee8575b56943052ea9e281b57206f0abd9d38712"
+}

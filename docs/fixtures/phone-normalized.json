@@ -1,0 +1,9 @@
+{
+  "event_id": "phone-demo-event-174",
+  "call_id": "phone-demo-call-174",
+  "source": "vapi-adapter",
+  "buyer": {"full_name": "Asha Example", "phone": "+19055550139"},
+  "listing_ref": "HAM-DEMO-42-UNIT-3",
+  "agent": "realtor-demo-02",
+  "slots": ["2031-02-05T11:00:00-05:00"]
+}

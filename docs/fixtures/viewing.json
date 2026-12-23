@@ -1,0 +1,13 @@
+{
+  "event_id": "demo-intake-002",
+  "call_id": "demo-call-002",
+  "source": "fixture",
+  "buyer": {
+    "full_name": "Riley Example",
+    "phone": "+19055550138",
+    "email": "riley@example.invalid"
+  },
+  "agent": "realtor-demo-02",
+  "listing_ref": "HAM-DEMO-42-UNIT-3",
+  "slots": ["2031-02-04T11:00:00-05:00", "2031-02-04T13:00:00-05:00"]
+}

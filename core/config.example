@@ -1,0 +1,10 @@
+# Reference only. Do not populate this file.
+# ops/stack.sh generates independent random values in private runtime storage.
+POSTGRES_PASSWORD=
+AVA_DB_PASSWORD=
+N8N_DB_PASSWORD=
+N8N_ENCRYPTION_KEY=
+HARBOUR_OWNER=
+HARBOUR_HOOK=
+CEDAR_OWNER=
+CEDAR_HOOK=
