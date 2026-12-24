@@ -1,0 +1,31 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "call": {
+      "id": "fiction-01",
+      "assistantId": "fictional-ava"
+    },
+    "toolCallList": [
+      {
+        "id": "tool-view",
+        "type": "function",
+        "function": {
+          "name": "requestViewing",
+          "arguments": {
+            "revision": 2,
+            "final": true,
+            "name": "Morgan   Example",
+            "phone": "(905) 555-0112",
+            "email": "MORGAN1478@example.invalid",
+            "listing": "DEMO-UNIT-3",
+            "times": [
+              "2032-02-03T14:00:00-05:00",
+              "2032-02-03T16:30:00-05:00"
+            ],
+            "callback": true
+          }
+        }
+      }
+    ]
+  }
+}

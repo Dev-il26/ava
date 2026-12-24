@@ -1,0 +1,26 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "call": {
+      "id": "fiction-02",
+      "assistantId": "fictional-ava"
+    },
+    "toolCallList": [
+      {
+        "id": "tool-callback",
+        "type": "function",
+        "function": {
+          "name": "requestViewing",
+          "arguments": {
+            "revision": 1,
+            "final": true,
+            "callback": true,
+            "name": "Morgan   Example",
+            "phone": "(905) 555-0112",
+            "email": "MORGAN1478@example.invalid"
+          }
+        }
+      }
+    ]
+  }
+}
