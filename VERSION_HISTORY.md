@@ -1,5 +1,5 @@
 # AVA — Version history, active work and handoffs
-Updated 2026-12-24 13:14 ET • Canonical coordinator register • Read [rules.md](rules.md) first.
+Updated 2026-12-24 14:08 ET • Canonical coordinator register • Read [rules.md](rules.md) first.
 
 **Current product:** Private fictional real-estate desk workflow, from structured phone intake to durable backend to reviewer desk. Not a live phone/CRM/showing system; no customer confirmation. No merges or deployments. C$0 incremental spend. `main` is documentation only; implementation lives on source branches. Accepted releases below are immutable commit pins, not moving branch tips.
 
@@ -20,14 +20,14 @@ Updated 2026-12-24 13:14 ET • Canonical coordinator register • Read [rules.m
 ## Active v0.3.1 work register (do not duplicate)
 | Task | Owner | State / scope | Dependency and acceptance |
 |---|---|---|---|
-| AVA-031-CORE | Core | PLANNED, not started. New branch family feature/v0.3.1-integrity-* from exact Core 66dbe3e; Core/docs only. Publish P0 hold + P1 authorized transfer contract early. | Authenticated same-existing-review revision-bound hold; explicit authorized adjudication never auto-approves; current authorized verified fields and prior superseded values; reject stale/unauthorized actions and redacted audit. Target actual PG/HTTP/restart checks. |
+| AVA-031-CORE | Core | WORKING, dispatched 14:07 ET. Assigned feature/v0.3.1-integrity-core from exact Core 66dbe3e; Core/docs only. Publish P0 hold + P1 authorized transfer contract early. Branch creation not yet verified. | Authenticated same-existing-review revision-bound hold; explicit authorized adjudication never auto-approves; current authorized verified fields and prior superseded values; reject stale/unauthorized actions and redacted audit. Target actual PG/HTTP/restart checks. |
 | AVA-031-VOICE | Voice | WAIT for tested Core v0.3.1 pin; voice/ only, import exact prior Voice files. | Same accepted scoped event, changed bytes cause durable local discrepancy and same-review hold through published contract, no second item or replacement. Repeated/restart/stale cases. |
 | AVA-031-DESK | Showing | WAIT for tested Core v0.3.1 pin; showing/ only, import exact prior Showing files. | Clear conflict banner, hold disables approval/resolution/export, explicit escalation, permissioned current property/unit/time and unmistakably superseded values, stale preview rejected. Actual Chromium + backend. |
 | AVA-031-GATE | Core integrator | WAIT both tested downstream pins. Exact imports and narrow integration harness only. | One bounded end-to-end technical acceptance with no disputed export/false confirmation/duplicate/unauthorized action. |
 | AVA-031-BENCH | Baku/QA | PROTOCOL PREPARED; NOT RUN. Six paired fictional cases. | After technical gate, use equivalent tasks, choose correct target and accurate authorized note/action; count every read/navigation/rekey and correction. Target ≥30% median time reduction, 100% required fields, zero critical errors. No live ROI claims. |
 | AVA-031-QA | Gemini independent reviewer | Completed synthetic eight-case adversarial review; read-only advice. | Prioritize simultaneous conflict vs stale approval and older hold-clear vs newer conflict; verify role separation and post-clear no auto-approval. Treat exact original retry as idempotent, not new conflict. No source access or implementation; tests not executed. |
 
-No implementation branch names beyond the assigned families are claimed until created and verified. No new code jobs dispatched as of this checkpoint; fresh normal usage reset check queued ~14:07 ET.
+Core job sent in existing AVA Core chat and Working/Stop verified after normal reset. The branch is assigned, not yet verified created. Voice and Showing must wait for exact tested common pin; no duplicate dispatch.
 
 ## Decision log
 - Dec 21–23: Keep historical personal phone/booking setup separate; new private AVA demo, fictional sandbox, existing project specialists, real-estate focus. No live provider or customer use.
