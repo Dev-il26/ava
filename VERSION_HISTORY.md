@@ -1,5 +1,5 @@
 # AVA — Version history, active work and handoffs
-Updated 2026-12-24 13:12 ET • Canonical coordinator register • Read [rules.md](rules.md) first.
+Updated 2026-12-24 13:14 ET • Canonical coordinator register • Read [rules.md](rules.md) first.
 
 **Current product:** Private fictional real-estate desk workflow, from structured phone intake to durable backend to reviewer desk. Not a live phone/CRM/showing system; no customer confirmation. No merges or deployments. C$0 incremental spend. `main` is documentation only; implementation lives on source branches. Accepted releases below are immutable commit pins, not moving branch tips.
 
@@ -25,7 +25,7 @@ Updated 2026-12-24 13:12 ET • Canonical coordinator register • Read [rules.m
 | AVA-031-DESK | Showing | WAIT for tested Core v0.3.1 pin; showing/ only, import exact prior Showing files. | Clear conflict banner, hold disables approval/resolution/export, explicit escalation, permissioned current property/unit/time and unmistakably superseded values, stale preview rejected. Actual Chromium + backend. |
 | AVA-031-GATE | Core integrator | WAIT both tested downstream pins. Exact imports and narrow integration harness only. | One bounded end-to-end technical acceptance with no disputed export/false confirmation/duplicate/unauthorized action. |
 | AVA-031-BENCH | Baku/QA | PROTOCOL PREPARED; NOT RUN. Six paired fictional cases. | After technical gate, use equivalent tasks, choose correct target and accurate authorized note/action; count every read/navigation/rekey and correction. Target ≥30% median time reduction, 100% required fields, zero critical errors. No live ROI claims. |
-| AVA-031-QA | Gemini independent reviewer | Requested synthetic adversarial acceptance cases; read-only advice. | Current conflict/authorization/correction boundaries; no source access, no private data, no implementation. |
+| AVA-031-QA | Gemini independent reviewer | Completed synthetic eight-case adversarial review; read-only advice. | Prioritize simultaneous conflict vs stale approval and older hold-clear vs newer conflict; verify role separation and post-clear no auto-approval. Treat exact original retry as idempotent, not new conflict. No source access or implementation; tests not executed. |
 
 No implementation branch names beyond the assigned families are claimed until created and verified. No new code jobs dispatched as of this checkpoint; fresh normal usage reset check queued ~14:07 ET.
 
