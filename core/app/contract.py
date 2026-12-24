@@ -178,7 +178,7 @@ def annotate(doc):
             ),
             "Integration": obj(kind=s, provider=s),
             "Live": obj(
-                service=enum("ava-core"), status=enum("alive"), version=enum("0.2.0")
+                service=enum("ava-core"), status=enum("alive"), version=enum(doc["info"]["version"])
             ),
             "Ready": obj(service=enum("ava-core"), status=enum("ready")),
             "Error": {

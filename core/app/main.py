@@ -18,6 +18,8 @@ from .contract import annotate
 from .database import session
 from .inquiries import callback_queue, reconcile
 from .models import Amendment, Callback, Decision, Intake, Reconcile
+from .review_contract import supplement
+from .reviews import principals, router
 from .security import authorize, signed_body
 from .service import command, detail
 
@@ -25,6 +27,7 @@ from .service import command, detail
 @asynccontextmanager
 async def lifespan(app):
     businesses()
+    principals()
     if not os.environ.get("AVA_DB_PASSWORD"):
         raise RuntimeError("Missing runtime DB password")
     anyio.to_thread.current_default_thread_limiter().total_tokens = 6
@@ -32,7 +35,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="Ava Core", version="0.2.0", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Ava Core", version="0.3.0", docs_url=None, redoc_url=None, lifespan=lifespan
 )
 owner = [Depends(authorize)]
 
@@ -93,13 +96,14 @@ async def database_error(request, exc):
 
 @app.get("/healthz")
 def live():
-    return {"service": "ava-core", "version": "0.2.0", "status": "alive"}
+    return {"service": "ava-core", "version": "0.3.0", "status": "alive"}
 
 
 @app.get("/readyz")
 def ready():
     with session("harbour", readonly=True) as db:
-        row = db.execute("""SELECT EXISTS(SELECT FROM schema_migrations WHERE version=2)
+        row = db.execute("""SELECT EXISTS(SELECT FROM schema_migrations WHERE version=3)
+          AND row_security_active('review_items') AND row_security_active('review_history')
           AND EXISTS(SELECT FROM businesses WHERE business_id='harbour')
           AND row_security_active('appointments') AND row_security_active('callback_requests') AND row_security_active('confirmation_checks') AS ok""").fetchone()
         if not row["ok"]:
@@ -187,4 +191,14 @@ def switch_provider(business: str, provider: Literal["short", "template"]):
 
 
 # Build once after route registration. Keep the runtime and checked-in contract equal.
+app.include_router(router, include_in_schema=False)
 app.openapi_schema = annotate(app.openapi())
+
+# Preserve the old path definitions, then attach the exact private supplement.
+review_spec = supplement()
+app.openapi_schema["paths"].update(review_spec["paths"])
+for section, definitions in review_spec["components"].items():
+    existing = app.openapi_schema["components"][section]
+    if existing.keys() & definitions.keys():
+        raise RuntimeError("Conflicting OpenAPI definitions")
+    existing.update(definitions)
