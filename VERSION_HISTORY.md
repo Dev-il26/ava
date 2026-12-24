@@ -37,3 +37,6 @@ No implementation branch names beyond the assigned families are claimed until cr
 
 ## Daily operating report
 Report shipped artifacts and verified end-user behavior, current blockers, next step and cost. Avoid reporting test counts as customer value or describing prototype as deployed. Long-form working log and decisions remain in the private AVA Project Control Room. This file is the compact synchronization source, not a duplicated transcript.
+
+## Production-readiness backlog (Dec 24, planned, not dispatched)
+[PRODUCT_READINESS.md](PRODUCT_READINESS.md) records the targeted source audit, concrete blockers and proposed stages. Existing v0.3.1 feature assignments take precedence; after integrated gate, prioritize AVA-SEC-01 staging installer (missing migration 003 and reviewer/hook config) and encrypted isolated restore; then AVA-SEC-02 real identity/object access, AVA-SEC-03 authenticated provider gateway/worker/fallback, AVA-SEC-04 security verification, AVA-PROD-01 privacy and pilot package, AVA-PROD-02 sandbox CRM adapter only after approval. No live calls/data, deployments, charges, source merges or duplicate jobs; Baku selects and dispatches one bounded next dependency at a time. Audit is source-based, not pen test or actual deploy. C$0.
