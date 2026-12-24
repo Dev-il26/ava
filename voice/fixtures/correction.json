@@ -1,0 +1,48 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "call": {
+      "id": "fiction-01",
+      "assistantId": "fictional-ava"
+    },
+    "toolCallList": [
+      {
+        "id": "tool-correction",
+        "type": "function",
+        "function": {
+          "name": "requestViewing",
+          "arguments": {
+            "revision": 3,
+            "final": true,
+            "name": "Morgan   Example",
+            "phone": "(905) 555-0112",
+            "email": "MORGAN1478@example.invalid",
+            "listing": "DEMO-UNIT-3",
+            "times": [
+              "2032-02-03T14:00:00-05:00",
+              "2032-02-03T16:30:00-05:00"
+            ],
+            "callback": true,
+            "corrections": [
+              {
+                "name": "Morgan Sample",
+                "phone": "+1 905 555 0142",
+                "email": "sample@example.invalid"
+              },
+              {
+                "listing": "DEMO-UNIT-4",
+                "times": [
+                  "2032-02-04T10:30:00-05:00"
+                ]
+              },
+              {
+                "email": "sample1478@example.invalid",
+                "callback": false
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

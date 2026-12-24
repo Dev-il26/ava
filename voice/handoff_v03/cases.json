@@ -1,0 +1,90 @@
+{
+  "format": "voice-review-expectations-1",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "id": "ambiguous-address",
+      "roleplays": [7, 13],
+      "source": {"principal": "lab-a", "tenant": "harbour", "call": "lab-07", "delivery": "hold-07"},
+      "current": {"input_revision": 1, "listing_ref": null, "street": "Orchard Loop", "building": null, "unit": null},
+      "observations": [
+        {"id": "split", "input_revision": 1, "fields": {"building": "12", "unit": "14"}},
+        {"id": "joined", "input_revision": 1, "fields": {"building": "1214", "unit": null}}
+      ],
+      "disputed": ["building", "unit"],
+      "expect": {"outcome": "hold", "reason": "property_unresolved", "retain": ["current", "split", "joined"], "new_reviews": 1, "confirmed": false}
+    },
+    {
+      "id": "mixed-callback-viewing",
+      "roleplays": [3],
+      "source": {"principal": "lab-a", "tenant": "harbour", "call": "lab-03", "delivery": "hold-03"},
+      "current": {"input_revision": 1, "listing_ref": "DEMO-UNIT-5", "slots": ["2032-02-05T16:00:00Z"], "callback": true, "viewing": true, "priority": null},
+      "observations": [
+        {"id": "call-first", "input_revision": 1, "fields": {"priority": "callback"}},
+        {"id": "tour-first", "input_revision": 1, "fields": {"priority": "viewing"}}
+      ],
+      "disputed": ["priority"],
+      "expect": {"outcome": "hold", "reason": "intent_unresolved", "retain": ["current", "call-first", "tour-first"], "new_reviews": 1, "confirmed": false}
+    },
+    {
+      "id": "competing-correction",
+      "roleplays": [14],
+      "source": {"principal": "lab-a", "tenant": "harbour", "call": "lab-14", "delivery": "hold-14"},
+      "current": {"input_revision": 2, "listing_ref": "DEMO-UNIT-6", "slots": ["2032-02-06T15:00:00Z"]},
+      "base": {"appointment": "lab-item-14", "revision": 1, "approval": "lab-review-14", "status": "pending_approval"},
+      "observations": [
+        {"id": "edit-a", "input_revision": 3, "fields": {"slots": ["2032-02-07T15:00:00Z"]}},
+        {"id": "edit-b", "input_revision": 3, "fields": {"slots": ["2032-02-06T15:00:00Z"]}}
+      ],
+      "disputed": ["slots"],
+      "expect": {"outcome": "hold", "reason": "edits_disagree", "retain": ["current", "edit-a", "edit-b"], "new_reviews": 1, "confirmed": false}
+    },
+    {
+      "id": "repeat-reconnect",
+      "roleplays": [9],
+      "source": {"principal": "lab-a", "tenant": "harbour", "call": "lab-09-return", "delivery": "hold-09"},
+      "current": {"input_revision": 1, "listing_ref": "DEMO-UNIT-7", "prior_call": null, "intent": "check_prior_request"},
+      "observations": [
+        {"id": "unverified-link", "input_revision": 1, "fields": {"prior_call": "lab-09-original"}}
+      ],
+      "disputed": ["prior_call"],
+      "attempts": [
+        {"session": "one", "delivery": "hold-09", "event": "reply_lost_after_commit"},
+        {"session": "two", "delivery": "hold-09", "event": "retry_after_restart"},
+        {"session": "two", "delivery": "hold-09", "event": "duplicate"}
+      ],
+      "expect": {"outcome": "hold", "reason": "prior_link_unverified", "retain": ["current", "unverified-link"], "new_reviews": 1, "confirmed": false}
+    },
+    {
+      "id": "post-approval-change",
+      "roleplays": [2],
+      "source": {"principal": "lab-a", "tenant": "harbour", "call": "lab-02", "delivery": "hold-02"},
+      "current": {"input_revision": 2, "listing_ref": "DEMO-UNIT-3", "slots": ["2032-02-03T19:00:00Z"]},
+      "base": {"appointment": "lab-item-02", "revision": 1, "approval": "lab-review-02", "status": "approved"},
+      "observations": [
+        {"id": "later", "input_revision": 3, "fields": {"listing_ref": "DEMO-UNIT-4", "slots": ["2032-02-04T15:30:00Z"]}}
+      ],
+      "disputed": ["listing_ref", "slots"],
+      "expect": {"outcome": "hold", "reason": "changed_after_approval", "retain": ["current", "later"], "new_reviews": 1, "confirmed": false}
+    },
+    {
+      "id": "unauthorized-source",
+      "roleplays": [10],
+      "source": {"principal": "lab-b", "tenant": "harbour", "call": "lab-10", "delivery": "deny-10"},
+      "current": {"input_revision": 1, "listing_ref": null, "unit": null},
+      "observations": [
+        {"id": "untrusted", "input_revision": 1, "fields": {"unit": "B"}}
+      ],
+      "disputed": ["unit"],
+      "expect": {"outcome": "deny", "reason": "source_out_of_scope", "retain": [], "new_reviews": 0, "confirmed": false}
+    }
+  ],
+  "invariants": {
+    "new_appointments": 0,
+    "new_callbacks": 0,
+    "appointment_changes": 0,
+    "approval_changes": 0,
+    "source_overwrites": 0,
+    "customer_confirmations": 0
+  }
+}
