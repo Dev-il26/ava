@@ -1,0 +1,5 @@
+{
+  "intake": {"eventId":"evt-001","callId":"call-001","property":"FIC-HAM-100","buyer":"b1","realtor":"r1","date":"2026-12-29","time":"14:00"},
+  "west": {"eventId":"evt-002","callId":"call-002","property":"FIC-HAM-200","buyer":"b2","realtor":"r1","date":"2026-12-29","time":"14:30"},
+  "revision": {"date":"2026-12-29","time":"16:00"}
+}
