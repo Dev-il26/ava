@@ -142,7 +142,7 @@ def annotate(doc):
                 occurred_at=tm,
                 actor=enum("signed_hook", "local_owner"),
             ),
-            "Preview": obj(status=enum("preview_only"), provider=s, buyer_text=s),
+            "DeliveryPreview": obj(status=enum("preview_only"), provider=s, buyer_text=s),
             "Appointment": obj(
                 **row,
                 confirmed={"const": False},
@@ -161,7 +161,7 @@ def annotate(doc):
                 task=ref("Task"),
                 follow_up=ref("FollowUp"),
                 history=array(ref("Audit")),
-                delivery=ref("Preview"),
+                delivery=ref("DeliveryPreview"),
             ),
             "QueueRow": obj(
                 revision=rev,

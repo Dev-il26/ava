@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from .database import session
 from .inquiries import apply_snapshot, callback, new_call
+from .integrity import booking_fence, source_conflict
 from .models import Amendment, Callback, Decision, Intake
 from .provider_gate import owner_deadline, require_providers
 from .providers import PROVIDERS
@@ -56,7 +57,11 @@ def replay(conn, business, receipt):
 
 
 def command(
-    business: str, data: Intake | Decision | Callback, appointment: UUID | None = None
+    business: str,
+    data: Intake | Decision | Callback,
+    appointment: UUID | None = None,
+    *,
+    raw: bytes | None = None,
 ):
     target = str(appointment or "intake")
     payload = data.model_dump(mode="json")
@@ -69,6 +74,7 @@ def command(
         payload.pop("input_revision")  # Preserve v0.1 receipt digests.
     content = json.dumps([target, payload], sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(content.encode()).hexdigest()
+    wire = hashlib.sha256(raw).hexdigest() if raw is not None else None
     with session(business) as conn:
         # Serialize simultaneous delivery even before a receipt for this ID exists.
         conn.execute(
@@ -76,16 +82,31 @@ def command(
             (business + "/" + data.event_id,),
         )
         prior = conn.execute(
-            "SELECT digest,response FROM events WHERE business_id=%s AND event_id=%s",
+            "SELECT digest,response,wire_digest FROM events WHERE business_id=%s AND event_id=%s",
             (business, data.event_id),
         ).fetchone()
         if prior:
-            if prior["digest"] != digest:
+            if prior["digest"] != digest or (
+                prior["wire_digest"] and wire != prior["wire_digest"]
+            ):
+                if wire is not None and not isinstance(data, Decision):
+                    return source_conflict(
+                        conn, business, data.event_id, target, prior["response"], wire
+                    )
                 conflict("An event ID cannot be reused for different content")
+            if isinstance(data, Decision) and data.action in ("approve", "confirm"):
+                locked(conn, business, appointment)
+                booking_fence(
+                    conn,
+                    business,
+                    appointment,
+                    prior["response"]["revision"],
+                    data.action,
+                )
             return replay(conn, business, prior["response"])
         if isinstance(data, Callback):
             out = callback(conn, business, data)
-            save_event(conn, business, data.event_id, digest, out)
+            save_event(conn, business, data.event_id, digest, out, wire)
             return out
         if isinstance(data, Amendment):
             appt, previous = decide(conn, business, appointment, data)
@@ -131,16 +152,16 @@ def command(
                 data.event_id,
             ),
         )
-        save_event(conn, business, data.event_id, digest, out)
+        save_event(conn, business, data.event_id, digest, out, wire)
         if appt.get("deadline") and appt["deadline"] <= datetime.now(UTC):
             conflict("Verification expired during the transaction")
         return out
 
 
-def save_event(conn, business, event, digest, out):
+def save_event(conn, business, event, digest, out, wire):
     conn.execute(
-        "INSERT INTO events(business_id,event_id,digest,response) VALUES (%s,%s,%s,%s)",
-        (business, event, digest, Jsonb(out)),
+        "INSERT INTO events(business_id,event_id,digest,response,wire_digest) VALUES (%s,%s,%s,%s,%s)",
+        (business, event, digest, Jsonb(out), wire),
     )
 
 
@@ -202,6 +223,9 @@ def decide(conn, business, appointment, data):
         "approved": {"confirm", "cancel", "counteroffer", "amend", "refresh"},
         "confirmed": {"cancel"},
     }
+    invalidated = booking_fence(conn, business, appointment, a["revision"], act)
+    if invalidated:
+        allowed["pending_approval"].add("refresh")
     if act not in allowed.get(prior, set()):
         conflict("Action is unavailable in the current state")
     now = datetime.now(UTC)

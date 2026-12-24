@@ -13,10 +13,21 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import TypeAdapter, ValidationError
 
+from . import integrity
 from .config import businesses
 from .database import session
+from .integrity_contract import (
+    ClearHold,
+    ConflictNotice,
+    CopyCheck,
+    HoldState,
+    Integrity,
+    Preview,
+    Transfer,
+)
 from .review_contract import (
     Assign,
+    AuditEntry,
     ExceptionIntake,
     Reopen,
     Resolve,
@@ -29,6 +40,37 @@ from .review_contract import (
 )
 from .security import json_bytes, verify_signed
 
+
+class Item031(ReviewItem):
+    integrity: Integrity
+
+
+class Detail031(ReviewDetail):
+    integrity: Integrity
+
+
+class Queue031(ReviewQueue):
+    items: list[Item031]
+
+
+class Entry031(AuditEntry):
+    actor: Literal["alice", "bob", "core", "voice", "intake", "adjudicator"]
+    action: Literal[
+        "created",
+        "source_changed",
+        "source_closed",
+        "assign",
+        "resolve",
+        "reopen",
+        "integrity_hold",
+        "integrity_clear",
+    ]
+
+
+class Audit031(ReviewAudit):
+    entries: list[Entry031]
+
+
 router = APIRouter(prefix="/v1/{business}")
 action_schema = TypeAdapter(Assign | Resolve | Reopen)
 
@@ -40,7 +82,7 @@ def principals():
     }
     result = {}
     for tenant in businesses():
-        for role in ("alice", "bob", "observer", "hook"):
+        for role in ("alice", "bob", "observer", "hook", "adjudicator"):
             value = os.getenv(f"{tenant}_review_{role}".upper())
             if value is None:
                 continue
@@ -127,12 +169,15 @@ def intake(
         duplicate = row is None
         if duplicate:
             row = db.execute(
-                """SELECT review_id,body_digest FROM review_items
-                   WHERE business_id=%s AND event_id=%s""",
+                """SELECT * FROM review_items
+                   WHERE business_id=%s AND event_id=%s FOR UPDATE""",
                 (business, item.event_id),
             ).fetchone()
-            if not row or row["body_digest"] != digest:
+            if not row:
                 raise HTTPException(409, "Delivery conflict")
+            if row["body_digest"] != digest:
+                integrity.hold(db, row, item.event_id, digest, "voice")
+                return integrity.mismatch()
         return {
             "review_id": row["review_id"],
             "event_id": item.event_id,
@@ -141,7 +186,7 @@ def intake(
         }
 
 
-SUMMARY = """r.review_id,r.kind,r.reason,r.status,r.assignee,r.resolution,r.revision,
+SUMMARY = """r.held_at,r.hold_generation,r.review_id,r.kind,r.reason,r.status,r.assignee,r.resolution,r.revision,
     r.created_at,r.updated_at,r.appointment_id,r.callback_id,false AS confirmed,
     coalesce(a.status,c.status) AS source_status,a.revision AS appointment_revision,
     a.listing_ref,a.starts_at"""
@@ -183,7 +228,7 @@ def read(db, business, review_id, detail=False):
     )
 
 
-@router.get("/reviews", response_model=ReviewQueue)
+@router.get("/reviews", response_model=Queue031)
 def queue(
     business: str,
     actor: Reviewer,
@@ -200,20 +245,22 @@ def queue(
             (business, status, status),
         ).fetchall()
         return {
-            "items": rows,
+            "items": [integrity.project(row, business, actor) for row in rows],
             "reviewer": actor,
             "can_decide": actor != "observer",
             "confirmed": False,
         }
 
 
-@router.get("/reviews/{review_id}", response_model=ReviewDetail)
+@router.get("/reviews/{review_id}", response_model=Detail031)
 def detail(business: str, review_id: UUID, actor: Reviewer):
     with session(business, readonly=True) as db:
-        return read(db, business, review_id, detail=True)
+        return integrity.project(
+            read(db, business, review_id, detail=True), business, actor
+        )
 
 
-@router.get("/reviews/{review_id}/audit", response_model=ReviewAudit)
+@router.get("/reviews/{review_id}/audit", response_model=Audit031)
 def audit(business: str, review_id: UUID, actor: Reviewer):
     with session(business, readonly=True) as db:
         rows = db.execute(
@@ -250,7 +297,7 @@ async def decision(request: Request, actor: Reviewer):
         raise HTTPException(422, "Invalid action") from None
 
 
-@router.post("/reviews/{review_id}/actions", response_model=ReviewItem)
+@router.post("/reviews/{review_id}/actions", response_model=Item031)
 def change(
     business: str,
     review_id: UUID,
@@ -260,12 +307,12 @@ def change(
     with session(business) as db:
         row = required(
             db.execute(
-                """SELECT status,revision,assignee,resolution FROM review_items
+                """SELECT status,revision,assignee,resolution,held_at FROM review_items
             WHERE business_id=%s AND review_id=%s FOR UPDATE""",
                 (business, review_id),
             ).fetchone()
         )
-        if row["revision"] != item.expected_revision:
+        if row["held_at"] or row["revision"] != item.expected_revision:
             raise HTTPException(409, "Stale review")
         if isinstance(item, Assign) and row["status"] != "resolved":
             if (business, item.assignee) not in principals() or item.assignee == row[
@@ -293,4 +340,98 @@ def change(
         )
         if updated.rowcount != 1:
             raise HTTPException(409, "Concurrent change")
-        return read(db, business, review_id)
+        return integrity.project(read(db, business, review_id), business, actor)
+
+
+def adjudicator(business: str, request: Request):
+    key = principals().get((business, "adjudicator"))
+    tokens = request.headers.getlist("authorization")
+    if (
+        len(tokens) != 1
+        or not key
+        or not hmac.compare_digest(tokens[0].encode(), ("Bearer " + key).encode())
+    ):
+        raise HTTPException(401, "Adjudicator required")
+
+
+async def notice_body(business: str, request: Request):
+    if request.headers.getlist("authorization"):
+        raise HTTPException(401, "Signature only")
+    raw = await verify_signed(business, request, principals().get((business, "hook")))
+    try:
+        item = ConflictNotice.model_validate(parse(raw))
+        if item.accepted_sha256 == item.conflict_sha256:
+            raise ValueError
+        return item
+    except ValueError:
+        raise HTTPException(422, "Invalid notice") from None
+
+
+@router.post("/webhooks/review-conflict", response_model=HoldState)
+def notify(business: str, item: Annotated[ConflictNotice, Depends(notice_body)]):
+    with session(business) as db:
+        row = required(
+            db.execute(
+                """SELECT * FROM review_items WHERE business_id=%s
+           AND kind='manual_review' AND event_id=%s AND review_id=%s AND body_digest=%s FOR UPDATE""",
+                (business, item.event_id, item.review_id, item.accepted_sha256),
+            ).fetchone()
+        )
+        return integrity.hold(db, row, item.event_id, item.conflict_sha256, "voice")
+
+
+@router.get(
+    "/reviews/{review_id}/integrity",
+    response_model=HoldState,
+    dependencies=[Depends(adjudicator)],
+)
+def hold_info(business: str, review_id: UUID):
+    with session(business, readonly=True) as db:
+        row = required(
+            db.execute(
+                """SELECT revision,hold_generation,held_at FROM review_items
+            WHERE business_id=%s AND review_id=%s""",
+                (business, review_id),
+            ).fetchone()
+        )
+        return integrity.state(row)
+
+
+async def clear_body(request: Request, auth: Annotated[None, Depends(adjudicator)]):
+    try:
+        return ClearHold.model_validate(parse(await json_bytes(request)), strict=True)
+    except ValidationError:
+        raise HTTPException(422, "Invalid adjudication") from None
+
+
+@router.post("/reviews/{review_id}/integrity/clear", response_model=HoldState)
+def adjudicate(
+    business: str, review_id: UUID, item: Annotated[ClearHold, Depends(clear_body)]
+):
+    with session(business) as db:
+        return integrity.clear(db, business, review_id, item)
+
+
+transfer_schema = TypeAdapter(Preview | CopyCheck)
+
+
+async def transfer_body(request: Request, actor: Reviewer):
+    try:
+        return actor, transfer_schema.validate_python(
+            parse(await json_bytes(request)), strict=True
+        )
+    except ValidationError:
+        raise HTTPException(422, "Invalid transfer") from None
+
+
+@router.post("/reviews/{review_id}/transfer", response_model=Transfer)
+def checked_transfer(
+    business: str,
+    review_id: UUID,
+    cmd: Annotated[tuple[str, Preview | CopyCheck], Depends(transfer_body)],
+):
+    actor, item = cmd
+    with session(business) as db:
+        return integrity.transfer(
+            db, business, review_id, actor, item, principals()[(business, actor)]
+        )
