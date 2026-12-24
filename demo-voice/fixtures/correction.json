@@ -1,0 +1,117 @@
+{
+  "id": "correction",
+  "simulation_only": true,
+  "confirmed": false,
+  "call_id": "demo02-correction",
+  "events": [
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-correction",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-correction-t2",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 2,
+                  "final": true,
+                  "name": "Morgan Sample",
+                  "phone": "(905) 555-0113",
+                  "callback": false,
+                  "listing": "DEMO-UNIT-3",
+                  "times": [
+                    "2032-02-03T14:00:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "queued",
+        "route": "viewing",
+        "event_id": "vapi:demo02-correction",
+        "drain": "acknowledged",
+        "status": "pending_approval",
+        "revision": 1
+      },
+      "downstream_after": [
+        {
+          "action": "approve",
+          "event_id": "6ea50af5-098d-52de-92b9-3ab46494a4d2",
+          "http": 200,
+          "status": "approved"
+        }
+      ]
+    },
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-correction",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-correction-t3",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 3,
+                  "final": true,
+                  "name": "Morgan Sample",
+                  "phone": "(905) 555-0113",
+                  "callback": false,
+                  "listing": "DEMO-UNIT-4",
+                  "times": [
+                    "2032-02-04T10:30:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "review",
+        "route": "amendment",
+        "event_id": "amend:762816c8e94fabe473764247d817c653721818e314759f091ed7022b81b5710a",
+        "drain": "acknowledged",
+        "stage": "reviewed_amendment",
+        "base_revision": 1,
+        "status": "pending_approval",
+        "revision": 2
+      },
+      "downstream_after": [
+        {
+          "action": "confirm",
+          "event_id": "d658b783-b23f-573f-ad8e-55a3c3aa65e7",
+          "http": 409,
+          "status": "pending_approval",
+          "card": "original_approved"
+        }
+      ]
+    }
+  ],
+  "downstream_expect": {
+    "appointments": 1,
+    "callbacks": 0,
+    "status": "pending_approval",
+    "same_appointment": true,
+    "approvals": [
+      "superseded",
+      "pending"
+    ],
+    "revision": 2,
+    "input_revision": 3
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "id": "manual-review-conflict",
+  "simulation_only": true,
+  "confirmed": false,
+  "call_id": "demo02-manual-review-conflict",
+  "events": [
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-manual-review-conflict",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-manual-review-conflict-t1",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 1,
+                  "final": true,
+                  "name": "Riley Example",
+                  "phone": "(905) 555-0114",
+                  "callback": true,
+                  "listing": "DEMO-UNIT-5",
+                  "times": [
+                    "2032-02-05T11:00:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "review",
+        "route": null,
+        "event_id": null,
+        "drain": "idle"
+      },
+      "downstream_after": []
+    },
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-manual-review-conflict",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-manual-review-conflict-t1-b",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 1,
+                  "final": true,
+                  "name": "Riley Example",
+                  "phone": "(905) 555-0114",
+                  "callback": true,
+                  "listing": "DEMO-UNIT-5",
+                  "times": [
+                    "2032-02-05T15:00:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "revision_conflict",
+        "route": null,
+        "event_id": null,
+        "drain": "idle"
+      },
+      "downstream_after": []
+    }
+  ],
+  "downstream_expect": {
+    "appointments": 0,
+    "callbacks": 0,
+    "calls": 0,
+    "events": 0
+  }
+}

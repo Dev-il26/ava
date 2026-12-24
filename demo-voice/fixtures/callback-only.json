@@ -1,0 +1,50 @@
+{
+  "id": "callback-only",
+  "simulation_only": true,
+  "confirmed": false,
+  "call_id": "demo02-callback-only",
+  "events": [
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-callback-only",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-callback-only-t1",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 1,
+                  "final": true,
+                  "name": "Casey Sample",
+                  "phone": "(905) 555-0115",
+                  "callback": true
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "queued",
+        "route": "callback",
+        "event_id": "vapi:demo02-callback-only",
+        "drain": "acknowledged",
+        "status": "pending_review",
+        "revision": null
+      },
+      "downstream_after": []
+    }
+  ],
+  "downstream_expect": {
+    "appointments": 0,
+    "callbacks": 1,
+    "status": "pending_review",
+    "restart_preserves_id": true
+  }
+}

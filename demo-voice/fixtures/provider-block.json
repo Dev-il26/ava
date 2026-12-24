@@ -1,0 +1,70 @@
+{
+  "id": "provider-block",
+  "simulation_only": true,
+  "confirmed": false,
+  "call_id": "demo02-provider-block",
+  "events": [
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-provider-block",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-provider-block-t1",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 1,
+                  "final": true,
+                  "name": "Jordan Example",
+                  "phone": "(905) 555-0112",
+                  "callback": false,
+                  "listing": "DEMO-UNIT-2",
+                  "times": [
+                    "2032-02-03T12:00:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "queued",
+        "route": "viewing",
+        "event_id": "vapi:demo02-provider-block",
+        "drain": "acknowledged",
+        "status": "pending_approval",
+        "revision": 1
+      },
+      "downstream_after": [
+        {
+          "action": "approve",
+          "event_id": "da79901e-a104-5f8e-8f6a-fa6146ad86ee",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "action": "confirm",
+          "event_id": "37a86884-71ab-5e76-bbfc-cad0f592d7e4",
+          "http": 409,
+          "status": "approved",
+          "requires": "unconfigured",
+          "error": "provider_verification_required",
+          "proofs": 0
+        }
+      ]
+    }
+  ],
+  "downstream_expect": {
+    "appointments": 1,
+    "callbacks": 0,
+    "status": "approved",
+    "confirmation_checks": 0
+  }
+}

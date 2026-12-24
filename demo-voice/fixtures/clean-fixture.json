@@ -1,0 +1,76 @@
+{
+  "id": "clean-fixture",
+  "simulation_only": true,
+  "confirmed": false,
+  "call_id": "demo02-clean-fixture",
+  "events": [
+    {
+      "envelope": {
+        "message": {
+          "type": "tool-calls",
+          "call": {
+            "id": "demo02-clean-fixture",
+            "assistantId": "fictional-ava"
+          },
+          "toolCallList": [
+            {
+              "id": "demo02-clean-fixture-t1",
+              "type": "function",
+              "function": {
+                "name": "requestViewing",
+                "arguments": {
+                  "revision": 1,
+                  "final": true,
+                  "name": "Avery Sample",
+                  "phone": "(905) 555-0111",
+                  "callback": false,
+                  "listing": "DEMO-UNIT-1",
+                  "times": [
+                    "2032-02-03T10:00:00-05:00"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "voice": {
+        "receive": "queued",
+        "route": "viewing",
+        "event_id": "vapi:demo02-clean-fixture",
+        "drain": "acknowledged",
+        "status": "pending_approval",
+        "revision": 1
+      },
+      "downstream_after": [
+        {
+          "action": "approve",
+          "event_id": "73b8c576-ce95-5ec6-a37b-33a68a795359",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "action": "confirm",
+          "event_id": "d84882d2-096f-5028-8890-d46e13f040b7",
+          "http": 200,
+          "status": "confirmed",
+          "requires": "disposable_fixture_registry",
+          "proofs": 2,
+          "travel_verified": true
+        },
+        {
+          "action": "cancel",
+          "event_id": "aff664f8-217c-5daa-9236-fc78f58b1b93",
+          "http": 200,
+          "status": "cancelled"
+        }
+      ]
+    }
+  ],
+  "downstream_expect": {
+    "appointments": 1,
+    "callbacks": 0,
+    "status": "cancelled",
+    "restart_preserves_status": true
+  }
+}
