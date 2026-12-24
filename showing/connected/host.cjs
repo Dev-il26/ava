@@ -6,8 +6,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {chromium} = require('playwright');
 const loop = '127.0.0.1';
-const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
-const card = new RegExp('^/items/('+uuid+')(/actions)?$');
+const {broker}=require('./broker.cjs');
 const writers = ['alice','bob'];
 const clientIdentity = /^(authorization|cookie|forwarded|actor|business|tenant|reviewer|x-(?!workspace$))/;
 const assets = new Map([
@@ -37,37 +36,7 @@ function request(port, path, method, headers, body) {
     req.end(body);
   });
 }
-function command(raw) {
-  check(raw.length<=16384,413);
-  let data;
-  try { data=JSON.parse(raw); } catch { fail(422); }
-  // The Desk emits compact JSON. Reject ambiguous duplicate keys and unknown fields.
-  check(data && typeof data==='object' && JSON.stringify(data)===raw,422);
-  const {action,expected_revision:n} = data;
-  check(Number.isInteger(n) && n>0 && n<=2147483647,422);
-  const fields = ['action','expected_revision'];
-  if (action==='assign') {
-    check(writers.includes(data.assignee),422);
-    fields.push('assignee');
-  } else if (action==='resolve') {
-    check(['duplicate','handled','referred'].includes(data.resolution),422);
-    fields.push('resolution');
-  } else check(action==='reopen',422);
-  check(Object.keys(data).every(k=>fields.includes(k)),422);
-  return data;
-}
-// Select fields deliberately. Never forward the call, appointment, callback or credential IDs.
-function item(r) {
-  const {review_id,revision,kind,reason,status,assignee,resolution,source_status,
-    appointment_revision,listing_ref,starts_at,created_at,confirmed} = r;
-  check(confirmed===false && Number.isInteger(revision) && revision>0);
-  check(['viewing','callback','manual_review'].includes(kind) &&
-    ['open','assigned','resolved'].includes(status) && (assignee===null || writers.includes(assignee)) &&
-    [null,'referred','handled','duplicate','source_closed'].includes(resolution));
-  return {review_id,revision,kind,reason,status,assignee,resolution,source_status,
-    appointment_revision,listing_ref,starts_at,created_at,confirmed};
-}
-async function openSession({business,reviewer,key}) {
+async function openSession({business,reviewer,key,onEscalate}) {
   check(['harbour','cedar'].includes(business) && [...writers,'observer'].includes(reviewer) &&
     typeof key==='string' && /^[0-9a-f]{64}$/.test(key),401);
   const writable = writers.includes(reviewer);
@@ -79,12 +48,8 @@ async function openSession({business,reviewer,key}) {
     check(data.confirmed===false);
     return data;
   }
-  async function identity() {
-    const q = await core('/reviews?status=all');
-    check(q.reviewer===reviewer && q.can_decide===writable,403);
-    return q;
-  }
-  await identity(); // Refuse disabled, mismatched, tenant-foreign and non-review credentials.
+  const desk=broker({core,business,reviewer,onEscalate});
+  await desk.queue();
   const channel = randomBytes(32).toString('hex');
   let origin, closed=false;
   const until=Date.now()+30*60*1000;
@@ -100,44 +65,20 @@ async function openSession({business,reviewer,key}) {
       return res.end(readFileSync(join(__dirname,file)));
     }
     check(h['x-workspace']==='review-v1',403);
-    const json = obj=>{
-      res.writeHead(200,{...safeHeaders,'content-type':'application/json'});
-      res.end(JSON.stringify({...obj,confirmed:false}));
-    };
-    if(url==='/queue' && method==='GET') {
-      const [q,metrics]=await Promise.all([identity(),core('/review-metrics')]);
-      return json({reviewer,writable,items:q.items.map(item),metrics});
+    check(url==='/desk',404);
+    check(method==='POST' && h.origin===origin && (!h['sec-fetch-site'] || h['sec-fetch-site']==='same-origin'),403);
+    check(h['content-type']==='application/json',415);
+    let raw='';
+    for await(const chunk of req){
+      raw+=chunk.toString();
+      check(raw.length<=1024,413);
     }
-    const match = card.exec(url);
-    check(match,404);
-    const [,id,act]=match;
-    const path='/reviews/'+id;
-    if (act) {
-      check(method==='POST' && h.origin===origin && (!h['sec-fetch-site'] || h['sec-fetch-site']==='same-origin'),403);
-      check(writable,403);
-      check(h['content-type']==='application/json',415);
-      let raw='';
-      for await(const chunk of req) {
-        raw+=chunk.toString();
-        check(raw.length<=16384,413);
-      }
-      const body=command(raw);
-      await identity();
-      // Core enforces enabled target, assignee, transition, tenant and review CAS atomically.
-      const result=await core(path+'/actions',body);
-      check(result.review_id===id && result.revision===body.expected_revision+1);
-      return json({item:item(result)});
-    }
-    check(method==='GET',405);
-    const [q,d,a]=await Promise.all([identity(),core(path),core(path+'/audit')]);
-    const row=q.items.find(r=>r.review_id===id);
-    check(row && a.review_id===id && d.review_id===id &&
-      JSON.stringify(item(row))===JSON.stringify(item(d)) && a.entries.at(-1)?.revision===d.revision,409);
-    return json({reviewer,writable,item:item(d),input:d.input_revision,
-      disputes:d.disputed_fields.map(({field,original,proposed})=>({field,original,proposed})),
-      callbackNumber:d.kind==='callback' && writable ? d.buyer?.phone : undefined,
-      audit:a.entries.map(({actor,action,revision,occurred_at,assignee,resolution})=>
-        ({actor,action,revision,occurred_at,assignee,resolution}))});
+    let data;
+    try { data=JSON.parse(raw); } catch { fail(422); }
+    check(data && typeof data.op==='string' && JSON.stringify(data)===raw,422);
+    const result=await desk.run(data);
+    res.writeHead(200,{...safeHeaders,'content-type':'application/json'});
+    res.end(JSON.stringify(result));
   }
   const server=http.createServer((req,res)=>serve(req,res).catch(error=>{
     if (!res.headersSent) res.writeHead(error.status || 502,{...safeHeaders,'content-type':'application/json'});
@@ -152,7 +93,7 @@ async function openSession({business,reviewer,key}) {
     return request(port,path,method,{...headers,'x-local-session':channel},body);
   }
   let bound=false;
-  async function attach(context) {
+  async function attach(context,inspectReply) {
     check(!bound && !closed,403);
     bound=true;
     const faults=[];
@@ -169,6 +110,7 @@ async function openSession({business,reviewer,key}) {
         for(const k of ['origin','sec-fetch-site','content-type','x-workspace'])
           if(h[k]!==undefined) headers[k]=h[k];
         const result=await relay(u.pathname+u.search,r.method(),headers,r.postDataBuffer());
+        if(inspectReply && u.pathname==='/desk')inspectReply(result.body.toString());
         await route.fulfill({status:result.status,headers:result.headers,body:result.body});
       } catch { await route.abort().catch(()=>{}); }
     });
@@ -191,7 +133,7 @@ module.exports={openSession,launch};
 if(require.main===module) (async()=>{
   const {AVA_REVIEW_BUSINESS:business,AVA_REVIEW_PRINCIPAL:reviewer,AVA_REVIEW_KEY:key}=process.env;
   delete process.env.AVA_REVIEW_KEY;
-  const session=await openSession({business,reviewer,key});
+  const session=await openSession({business,reviewer,key,onEscalate});
   let browser;
   try {
     browser=await launch(false);

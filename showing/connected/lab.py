@@ -14,78 +14,133 @@ sys.path.insert(0, str(CORE))
 from tests.client import act, get, http, send, viewing
 from tests.review_lab import api, available, database, migrate, run, PORT
 from tests.test_reviews import amend, callback_data, correction, deliver, dispute, find, review
+from tests.integrity_lab import altered, clear, info, transfer
 from app.database import session
 
 
 def exercise(folder, browser_env):
-    # Only this test process can seed sources or call owner operations.
-    callback = send(callback_data(), path="callback")["callback_id"]
-    original = http("GET", "/callbacks/" + callback)
+    def source(name):
+        return dict(viewing(), listing_ref=name, slots=["2032-02-03T14:00:00-05:00"])
+
+    initial = source("DEMO-UNIT-3")
+    original = send(initial)
+    change = correction(initial, original, listing_ref="DEMO-UNIT-4",
+                        slots=["2032-02-04T10:30:00-05:00"])
+    unknown = send(source("UNMAPPED-UNIT-99"))
+    disputed = source("DEMO-HOLD")
+    target = send(disputed)
+    rid = find(target["appointment_id"])["review_id"]
+    closed = send(source("DEMO-CLOSED"))
+    act(closed, "cancel")
     manual = dispute()
-    manual["disputed_fields"] = [
-        {"field": "unit", "original": "4A", "proposed": "4B"},
-        {"field": "intent", "original": "callback", "proposed": "viewing"},
-    ]
-    exception = deliver(manual)["review_id"]
-    foreign = deliver(dispute(), business="cedar")["review_id"]
-    denied = send(dict(viewing(), listing_ref="DEMO-UNIT-2"))
-    act(denied, "approve")
-    act(denied, "confirm", 409)
-    blocked = get(denied["appointment_id"])
-    assert blocked["status"] == "approved" and not blocked["confirmed"]
-    first = dict(viewing(), listing_ref="DEMO-UNIT-3")
-    prior = send(first)
-    act(prior, "approve")
-    clean = send(dict(viewing(), listing_ref="DEMO-UNIT-1"))
-    before = get(clean["appointment_id"])
-    row = find(prior["appointment_id"])
-    workers = ("alice", "bob", "observer")
-    config = {
-        "keys": {who: os.environ["HARBOUR_REVIEW_" + who.upper()] for who in workers},
-        "foreign": foreign, "exception": exception,
-        "callback": find(callback)["review_id"], "correction": row["review_id"],
+    mid = deliver(manual)["review_id"]
+    cb = callback_data()
+    callback = send(cb, path="callback")["callback_id"]
+    foreign = send(source("CEDAR-PRIVATE"), "cedar")
+    assert len(review("?status=all")["items"]) == 6
+    headed = "--headed" in sys.argv
+    if headed:
+        amend(change)
+        send(dict(disputed, listing_ref="PRIVATE-DIVERGENCE"), expected=409)
+        deliver(altered(manual), expected=409)
+    credentials = {
+        "keys": {who: os.environ["HARBOUR_REVIEW_" + who.upper()] for who in
+                 (["alice"] if headed else ["alice", "bob", "observer"])},
+        "headed": headed,
     }
-    assert len(review()["items"]) == 5
+    if not headed:
+        credentials["cedar"] = os.environ["CEDAR_REVIEW_ALICE"]
+    read_fd, write_fd = os.pipe()
+    browser_env["AVA_ESCALATION_FD"] = str(write_fd)
     p = subprocess.Popen(
-        ["node", str(HERE / "check.cjs")], env=browser_env,
+        ["node", str(HERE / "check.cjs")], env=browser_env, pass_fds=(write_fd,),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
     )
+
+    os.close(write_fd)
+    escalations = os.fdopen(read_fd)
+
+    def check_escalation():
+        signal = json.loads(escalations.readline())
+        assert signal["business"] == "harbour" and signal["review_id"] == rid
+        current_hold = info(signal["review_id"])
+        assert current_hold["integrity"]["held"] and signal["revision"] == current_hold["revision"]
+        assert signal["generation"] == current_hold["integrity"]["generation"]
+
+    def wait(marker):
+        assert p.stdout.readline().strip() == marker
+
+    def reply():
+        print("ready", file=p.stdin, flush=True)
+
     try:
-        print(json.dumps(config), file=p.stdin, flush=True)
-        assert p.stdout.readline().strip() == "correct"
-        assert find(prior["appointment_id"])["assignee"] == "alice"
-        change = correction(first, prior, listing_ref="DEMO-UNIT-4", slots=first["slots"][1:])
-        updated = amend(change)
-        current = find(prior["appointment_id"])
-        assert current["review_id"] == row["review_id"]
-        assert current["appointment_revision"] == 2 and current["revision"] > row["revision"]
-        assert current["status"] == "open" and current["assignee"] is None
-        assert current["source_status"] == "pending_approval"
-        print("changed", file=p.stdin, flush=True)
-        assert p.stdout.readline().strip() == "cancel"
-        assert get(clean["appointment_id"]) == before
-        assert get(denied["appointment_id"]) == blocked
-        assert http("GET", "/callbacks/" + callback) == original
-        assert find(callback)["status"] == "open"
-        case = review("/" + exception)
-        assert case["disputed_fields"] == manual["disputed_fields"]
-        assert case["appointment_id"] is None and case["callback_id"] is None
-        assert case["resolution"] == "referred"
-        assert len(review("?status=all")["items"]) == 5
-        act(updated, "cancel")
-        assert find(prior["appointment_id"])["resolution"] == "source_closed"
-        print("cancelled", file=p.stdin, flush=True)
-        assert p.wait(35) == 0
+        print(json.dumps(credentials), file=p.stdin, flush=True)
+        if headed:
+            assert p.wait() == 0
+            return []
+        wait("correct")
+        amended = amend(change)
+        current = find(amended["appointment_id"])
+        assert current["appointment_revision"] == 2
+        tag = transfer(current)["preview_tag"]
+        reply()
+        wait("hold")
+        send(dict(disputed, listing_ref="PRIVATE-DIVERGENCE"), expected=409)
+        first = info(rid)
+        assert first["integrity"]["held"] and first["integrity"]["generation"] == 1
+        assert find(target["appointment_id"])["review_id"] == rid
+        assert get(target["appointment_id"])["listing_ref"] == "DEMO-HOLD"
+        act(target, "approve", 409)
+        clear(rid, first, 401, actor="alice")
+        reply()
+        wait("escalated")
+        check_escalation()
+        send(dict(disputed, listing_ref="PRIVATE-DIVERGENCE-2"), expected=409)
+        clear(rid, first, 409)
+        second = info(rid)
+        assert second["integrity"]["held"] and second["integrity"]["generation"] == 2
+        reply()
+        wait("adjudicate")
+        check_escalation()
+        result = clear(rid, second)
+        assert result["integrity"]["held"] is False
+        assert get(target["appointment_id"])["status"] == "pending_approval"
+        act(target, "approve", 409)
+        transfer(find(rid), code=409)
+        reply()
+        wait("refresh")
+        refreshed = act(target, "refresh")
+        assert refreshed["status"] == "pending_approval" and not refreshed["confirmed"]
+        assert refreshed["approval_id"] != target["approval_id"]
+        reply()
+        wait("manual")
+        deliver(altered(manual), expected=409)
+        assert find(mid)["status"] == "open" and info(mid)["integrity"]["held"]
+        reply()
+        wait("clear-manual")
+        clear(mid, info(mid))
+        assert find(mid)["status"] == "open" and find(mid)["assignee"] is None
+        reply()
+        wait("finished")
+        assert p.wait(20) == 0
     finally:
+        escalations.close()
         p.stdin.close()
         if p.poll() is None:
             p.terminate()
             p.wait(10)
-    with session("harbour", readonly=True) as db:
-        assert db.execute("SELECT count(*) FROM appointments").fetchone()["count"] == 3
-        assert not db.execute("SELECT FROM confirmation_checks").fetchall()
-        assert not db.execute("SELECT FROM appointments WHERE status='confirmed'").fetchall()
-    print("PASS unchanged source snapshots, disputed values, three appointments, zero proofs or confirmations")
+    assert find(mid)["resolution"] == "referred"
+    assert len(review("?status=all")["items"]) == 6
+    assert http("GET", "/callbacks/" + callback)["status"] == "pending_review"
+    assert get(original["appointment_id"])["listing_ref"] == "DEMO-UNIT-4"
+    assert get(target["appointment_id"])["status"] == "pending_approval"
+    for tenant in ("harbour", "cedar"):
+        with session(tenant, readonly=True) as db:
+            assert not db.execute("SELECT FROM confirmation_checks").fetchall()
+            assert not db.execute("SELECT FROM appointments WHERE status='confirmed'").fetchall()
+    print("PASS six reviews retained, no source approval, proof or confirmation")
+    return [tag, rid, mid, cb["event_id"], initial["call_id"], foreign["appointment_id"],
+            unknown["appointment_id"], "changed-private-example", "PRIVATE-DIVERGENCE"]
 
 
 def main():
@@ -104,10 +159,11 @@ def main():
         folder = Path(temp)
         os.environ.update(PGHOST="127.0.0.1", PGPORT=str(PORT), PGUSER="postgres",
                           PGDATA=str(folder / "pg"), AVA_DB_HOST="127.0.0.1",
-                          AVA_DB_PORT=str(PORT), AVA_DISPOSABLE_FIXTURES="yes")
+                          AVA_DB_PORT=str(PORT), AVA_DISPOSABLE_FIXTURES="yes",
+                          HARBOUR_REVIEW_TRANSFER="alice,bob", HARBOUR_REVIEW_HISTORY="alice")
         names = ["PGPASSWORD", "AVA_DB_PASSWORD", "N8N_DB_PASSWORD"] + [
             tenant + "_" + role for tenant in ("HARBOUR", "CEDAR")
-            for role in ("OWNER", "HOOK", "REVIEW_ALICE", "REVIEW_BOB", "REVIEW_OBSERVER", "REVIEW_HOOK")
+            for role in ("OWNER", "HOOK", "REVIEW_ALICE", "REVIEW_BOB", "REVIEW_OBSERVER", "REVIEW_HOOK", "REVIEW_ADJUDICATOR")
         ]
         for k in names:
             os.environ[k] = secrets.token_hex(32)
@@ -120,11 +176,12 @@ def main():
             print("listen_addresses='127.0.0.1'\nunix_socket_directories=''\nport =", PORT, file=f)
             print("log_min_error_statement=panic\nlog_parameter_max_length_on_error=0", file=f)
         with database(folder):
-            for step in ("bootstrap", "001", "002", "003"):
+            for step in ("bootstrap", "001", "002", "003", "004"):
                 migrate(step)
             with api(folder):
-                exercise(folder, browser_env)
+                private = exercise(folder, browser_env)
         logs = (folder / "api.log").read_text() + (folder / "database.log").read_text()
+        assert all(marker not in logs for marker in private)
         assert all(os.environ[k] not in logs for k in names)
         assert all(s not in logs for s in ("Jamie Example", "jamie@example.invalid", "+19055550142", "DEMO-UNIT-"))
     for n in (PORT, 8000):

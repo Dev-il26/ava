@@ -8,13 +8,10 @@
   const cap=str=>str ? str[0].toUpperCase()+str.slice(1).replaceAll('_',' ') : 'Unassigned';
   const kinds={viewing:'Showing',callback:'Callback',manual_review:'Human review'};
   const outcomes={handled:'Handled',referred:'Referred',duplicate:'Duplicate',source_closed:'Source closed'};
-  const reasons={
-    mixed_intent:'Mixed requests',revision_conflict:'Conflicting changes',correction_after_attempt:'Late correction',
-    post_confirmation_correction:'Change after a simulation',uncertain_identity:'Identity unclear',
-    ambiguous_details:'Unclear details',delivery_uncertain:'Delivery uncertain',other:'Review needed'
-  };
+  const holdLabel='Conflicting information · review required';
   const pending=r=>r.status!=='resolved';
   const label=r=>{
+    if(r.integrity.held)return holdLabel;
     if(r.source_status==='confirmed')return 'Simulation only';
     if(r.resolution==='source_closed')return r.source_status==='cancelled'?'Cancelled':'Source closed';
     if(!pending(r))return r.kind==='callback'?'Callback resolved':'Review resolved';
@@ -29,7 +26,7 @@
     return 'Verification required. Check the current request with the team before anyone travels.';
   }
   function title(r) {
-    if(r.kind==='manual_review')return reasons[r.reason] || 'Human review';
+    if(r.kind==='manual_review')return 'Human review';
     if(r.kind==='callback')return 'Callback request';
     return r.listing_ref || 'Showing request';
   }
@@ -45,7 +42,7 @@
     return b;
   }
   const badge=r=>el('span',label(r),pending(r)?'badge warn':'badge');
-  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  let activeRow,visible;
   const requireCurrent=ok=>{if(!ok)throw new Error('409');};
   let queue,detail,draft,busy=false,view='Open';
   const filters={
@@ -53,14 +50,14 @@
     Mine:r=>pending(r)&&r.assignee===queue.reviewer,
     Done:r=>!pending(r)
   };
-  async function api(path,data) {
+  async function api(data) {
     const opt={headers:{'X-Workspace':'review-v1'},cache:'no-store',credentials:'omit',redirect:'error'};
     if(data) {
       opt.method='POST';
       opt.headers['Content-Type']='application/json';
       opt.body=JSON.stringify(data);
     }
-    const response=await fetch(path,opt);
+    const response=await fetch('/desk',opt);
     if(!response.ok)throw new Error(String(response.status));
     const value=await response.json();
     requireCurrent(value.confirmed===false);
@@ -77,7 +74,7 @@
   function clearAll() {
     clearDraft();
     summary.hidden=true;
-    queue=detail=null;
+    queue=detail=activeRow=visible=null;
     for(const id of ['body','rows','filters','totals'])$(id).replaceChildren();
     $('session').textContent='Checking session…';
   }
@@ -99,6 +96,12 @@
       $('notice').textContent=error.message==='409' ?
         'Review changed or action unavailable. Preview cleared. Refresh before deciding again.' :
         'Access or current state could not be verified. Refresh to check the result before retrying.';
+      if(error.message==='409'){
+        try {
+          adopt(await api({op:'load'}));
+          $('notice').textContent='Review changed or unavailable. Previous preview discarded. Check the current review.';
+        } catch { clearAll(); $('notice').textContent='Unable to verify. Refresh before continuing.'; }
+      }
       focus='detail';
     } finally {
       busy=false;
@@ -118,25 +121,28 @@
     }
   }
   function renderQueue() {
-    const {items,writable,reviewer,metrics:m}=queue;
+    const {items,writable,reviewer}=queue;
+    const m={assigned:items.filter(r=>r.status==='assigned').length,resolved:items.filter(r=>!pending(r)).length};
+    for(const k of Object.keys(kinds))m[k]=items.filter(r=>pending(r)&&r.kind===k).length;
     $('session').textContent=cap(reviewer)+(writable?' · Reviewer':' · Read only')+' · Toronto time';
     $('totals').textContent='Outstanding   ·   '+m.viewing+' showings   ·   '+m.callback+' callbacks   ·   '+
       m.manual_review+' human reviews   ·   '+m.assigned+' assigned   ·   '+m.resolved+' resolved';
     $('filters').replaceChildren(...Object.entries(filters).map(([name,test])=>{
       const n=items.filter(test).length;
-      const b=button(name+' '+n,()=>run(()=>load(null,name),'filter'));
+      const b=button(name+' '+n,()=>run(()=>choose(items.find(test),name),'filter'));
       b.setAttribute('aria-pressed',String(name===view));
       b.disabled=!n;
       return b;
     }));
     $('rows').replaceChildren(...items.filter(filters[view]).map(r=>{
       const li=el('li');
-      const b=button('',()=>run(()=>load(r.review_id,view),'detail'),'row');
-      b.setAttribute('aria-current',String(r.review_id===detail?.item.review_id));
+      const b=button('',()=>run(()=>choose(r),'detail'),'row');
+      b.setAttribute('aria-current',String(r===detail?.item));
       const line=el('span',undefined,'between');
       line.append(el('b',title(r)),el('span',cap(r.assignee),'small'));
       b.append(line,el('span',r.starts_at?when(r.starts_at):'Received '+when(r.created_at)),badge(r));
       if(r.appointment_revision>1)b.append(el('span','Updated request · Check current details','small'));
+      if(r===detail?.item)activeRow=b;
       li.append(b);
       return li;
     }));
@@ -154,8 +160,9 @@
     function action(text,body,style) {
       buttons.append(button(text,()=>run(async()=>{
         clearDraft();
-        await api('/items/'+r.review_id+'/actions',{...body,expected_revision:r.revision});
-        await load(r.review_id,view);
+        verifySelection();
+        const {action:op,...fields}=body;
+        adopt(await api({op,turn:queue.turn,...fields}));
         $('notice').textContent='Review updated. Showing current Core details.';
       },'detail'),style));
     }
@@ -174,7 +181,7 @@
     return panel;
   }
   function renderDetail() {
-    const {item:r,disputes,audit,callbackNumber,writable}=detail;
+    const {item:r,audit,writable,needsRefresh}=detail;
     const head=el('div',undefined,'between');
     head.append(el('span',kinds[r.kind]+' · Review revision '+r.revision,'kind'),badge(r));
     const h=el('h2',title(r));
@@ -188,97 +195,118 @@
       row.append(el('dt',name),el('dd',value));
       dl.append(row);
     }
-    if(r.kind==='viewing') {
-      field('Current request · Booking revision '+r.appointment_revision,when(r.starts_at),r.appointment_revision>1);
-      if(r.appointment_revision>1 || audit.some(e=>e.action==='source_changed'))
-        field('Source updated','Recheck current details. Earlier values are unavailable.',true);
+    if(r.integrity.held) {
+      const warning=el('div',undefined,'hold');
+      warning.setAttribute('role','alert');
+      warning.append(el('h3',holdLabel),el('p','Stop here. Review decisions and transfers are locked. Only a separate authorized adjudicator can examine this conflict.'));
+      if(queue.canEscalate)warning.append(button('Escalate to adjudicator',()=>run(async()=>{
+        verifySelection();
+        adopt(await api({op:'escalate',turn:queue.turn}));
+        $('notice').textContent='Flagged for the separate adjudicator. Refresh to check the current state.';
+      },'detail')));
+      else warning.append(el('p','Ask the trusted local supervisor to route this held review to the adjudicator. Do not send source details.'));
+      body.append(warning);
+    } else if(r.kind==='viewing') {
+      field('Current request · Booking revision '+r.appointment_revision,r.starts_at ? when(r.starts_at) : 'Unavailable for this role',r.appointment_revision>1);
+      if(needsRefresh)
+        field('Conflict cleared','Transfer still locked. A separate authorized source refresh or correction is required. No approval was granted.',true);
+      else if(r.appointment_revision>1)
+        field('Source updated','Check the current home and time. Prior details require a separate history grant.',true);
       body.append(dl,el('p','Verification required · Provider proof, travel checks and approval details are unavailable to reviewers.','reason'));
     } else if(r.kind==='manual_review') {
-      for(const d of disputes)field('Disputed · '+cap(d.field),
-        'Original: '+(d.original??'Missing')+' / Proposed: '+(d.proposed??'Missing'),true);
-      body.append(dl,el('p','Exception only. Neither version changes a source record here.','reason'));
+      body.append(el('p','Clarify through the authorized review process. Disputed values are withheld here.','reason'));
     } else {
-      body.append(el('p','Requested '+when(r.created_at)+' · No showing attached.','reason'));
-      if(callbackNumber) {
-        const box=el('details');
-        box.append(el('summary','Fictional callback number'),el('p',callbackNumber));
-        body.append(box);
-      }
+      body.append(el('p','Requested '+when(r.created_at)+' · Use the authorized callback workflow. No contact data is shown.','reason'));
     }
     const history=el('details'),entries=el('ul');
     for(const a of audit) {
       const li=el('li','Revision '+a.revision+' · '+cap(a.actor)+' · '+cap(a.action));
-      li.append(el('span',when(a.occurred_at)+' · '+cap(a.assignee)+(a.resolution?' · '+outcomes[a.resolution]:'')));
+      li.append(el('span',when(a.occurred_at)));
       entries.append(li);
     }
     history.append(el('summary','Review history ('+audit.length+')'),entries);
-    body.append(controls(r),history);
-    summary.hidden=!writable;
-  }
-  async function load(id,target) {
-    clearAll();
-    queue=await api('/queue');
-    const {items,metrics:m}=queue;
-    for(const k of Object.keys(kinds))requireCurrent(m[k]===items.filter(r=>pending(r)&&r.kind===k).length);
-    requireCurrent(m.assigned===items.filter(r=>r.status==='assigned').length &&
-      m.resolved===items.filter(r=>!pending(r)).length);
-    let row=id && items.find(r=>r.review_id===id);
-    if(id)requireCurrent(row);
-    view=target;
-    if(row && !filters[view](row))view=pending(row)?'Open':'Done';
-    if(!items.some(filters[view]))view=items.some(pending)||!items.length?'Open':'Done';
-    row=row || items.find(filters[view]);
-    if(row) {
-      detail=await api('/items/'+row.review_id);
-      requireCurrent(same(row,detail.item) && detail.reviewer===queue.reviewer && detail.writable===queue.writable);
-      renderDetail();
-    } else {
-      const h=el('h2','No requests');
-      h.id='who';
-      $('body').append(h);
-    }
-    renderQueue();
+    if(!r.integrity.held)body.append(controls(r));
+    body.append(history);
+    const canRequest=writable && pending(r) && !r.integrity.held && !needsRefresh && r.kind==='viewing' &&
+      !!r.listing_ref && [null,queue.reviewer].includes(r.assignee) && ['pending_approval','approved'].includes(r.source_status);
+    summary.hidden=!canRequest;
+    if(!canRequest && !r.integrity.held)body.append(el('p','Transfer unavailable for this role or request.','guard'));
   }
 
-  // Only fixed phrases, role enums, a formatted time and revision. No free-form source fields.
-  function note(d) {
-    const r=d.item;
-    return ['SIMULATION ONLY | Fictional | Customer confirmed=false',
-      (r.kind==='manual_review' ? title(r) : kinds[r.kind])+' | '+label(r)+' | Review revision '+r.revision,
-      'Owner: '+cap(r.assignee)+' | '+(outcomes[r.resolution]||cap(r.status)),
-      r.starts_at?'Requested: '+when(r.starts_at):'Received: '+when(r.created_at),
-      instruction(r)].join('\n');
+  function adopt(result) {
+    clearAll();
+    requireCurrent(result.items.every(i=>i.confirmed===false && typeof i.integrity?.held==='boolean' &&
+      Number.isInteger(i.integrity.generation) && i.integrity.generation>=0));
+    queue=result;
+    const item=queue.items[queue.position];
+    if(item) {
+      detail={...queue,item};
+      if(!filters[view](item))view=pending(item)?'Open':'Done';
+      renderDetail();
+    } else $('body').append(el('h2','No reviews'));
+    renderQueue();
+    if(item)visible=selection();
   }
-  async function fresh() {
-    const current=await api('/items/'+detail.item.review_id);
-    requireCurrent(current.writable && same(detail,current));
-    return current;
+  function selection(){
+    return [activeRow.innerText,$('session').innerText,$('who').innerText,$('body').querySelector('.kind').innerText,$('body').querySelector('.owner').innerText,$('body').querySelector('.badge').innerText,$('body').querySelector('dl')?.innerText,queue.position,queue.turn].join('|');
   }
-  $('preview').onclick=()=>{
+  function verifySelection(){
+    requireCurrent(queue && activeRow && document.querySelectorAll('.row[aria-current=true]').length===1 &&
+      document.querySelector('.row[aria-current=true]')===activeRow && activeRow.checkVisibility() &&
+      $('who').checkVisibility() && $('body').querySelector('.kind').checkVisibility() && selection()===visible);
+  }
+  async function choose(row,target=view) {
+    const position=queue.items.indexOf(row),turn=queue.turn;
+    clearAll();
+    const result=await api({op:'select',turn,position});
+    view=target;
+    adopt(result);
+  }
+  async function refresh(){
+    clearAll();
+    adopt(await api({op:'load'}));
+  }
+  function sameDraft(d) {
+    verifySelection();
+    requireCurrent(d && draft===d && !$('draft').hidden && $('text').checkVisibility({visibilityProperty:true,opacityProperty:true}) &&
+      $('text').innerText===d.text && $('text').textContent===d.text);
+  }
+  async function transfer(op){
+    verifySelection();
+    const r=detail.item;
+    requireCurrent(queue.writable && !summary.hidden && !r.integrity.held && pending(r));
+    const result=await api({op,turn:queue.turn});
+    verifySelection();
+    requireCurrent(result.turn===queue.turn && result.reviewer===queue.reviewer &&
+      result.revision===r.revision && result.appointment_revision===r.appointment_revision);
+    return result;
+  }
+  $('preview').onclick=e=>{
+    if(!e.isTrusted)return;
     if(draft){clearDraft();return;}
     run(async()=>{
-      const current=await fresh();
-      draft={detail:current,text:note(current)};
+      draft=await transfer('preview');
       $('text').textContent=draft.text;
-      $('draft').hidden=false;
       $('preview').textContent='Hide preview';
       $('preview').setAttribute('aria-expanded','true');
+      $('draft').hidden=false;
     },'preview');
   };
   $('copy').onclick=e=>{
     if(!e.isTrusted || !draft)return;
     run(async()=>{
       const snapshot=draft;
-      const current=await fresh();
-      requireCurrent(snapshot===draft && same(current,snapshot.detail) &&
-        note(current)===snapshot.text && $('text').textContent===snapshot.text);
+      sameDraft(snapshot);
+      const checked=await transfer('copy_check');
+      sameDraft(snapshot);
+      requireCurrent(checked.text===snapshot.text);
+      clearDraft();
       try {
         if(!navigator.userActivation?.isActive || !document.hasFocus())throw Error();
-        await navigator.clipboard.writeText(snapshot.text);
-        $('notice').textContent='Copied after a current reread. No CRM write. Changes after the read remain possible.';
+        await navigator.clipboard.writeText(checked.text);
+        $('notice').textContent='Copied after a fresh check. No CRM write. Changes after the check remain possible.';
       } catch {
-        clearDraft();
-        $('notice').textContent='Copy unavailable or activation expired. Check browser permissions and preview again.';
+        $('notice').textContent='Clipboard unavailable or activation expired. Preview again. Nothing sent.';
       }
     },'copy');
   };
@@ -287,8 +315,8 @@
     (row || $('refresh')).focus({preventScroll:true});
     $('filters').scrollIntoView({block:'start'});
   };
-  $('refresh').onclick=()=>run(()=>load(detail?.item.review_id,view),'filter');
+  $('refresh').onclick=()=>run(refresh,'filter');
   window.addEventListener('pagehide',clearAll);
-  window.addEventListener('pageshow',e=>{if(e.persisted)run(()=>load(null,'Open'));});
-  run(()=>load(null,'Open'));
+  window.addEventListener('pageshow',e=>{if(e.persisted)run(refresh);});
+  run(refresh);
 })();

@@ -1,32 +1,33 @@
-# Connected workspace | 24 December 2026 ET
+# AVA-031-DESK | Test evidence
 
-**Pass for the targeted private review gate.** Synthetic inputs, actual PostgreSQL 17.12, Core HTTP 0.3.0 with explicit migration 003, three authenticated review sessions and headless Chromium 143.0.7499.0. Linux, Python 3.12.16, psycopg 3.3.10, FastAPI 0.141.1, Node 24.24.0, Playwright 1.62.1. C$0. See [pins, prerequisites and commands](README.md). The test used an existing Chromium executable via CHROMIUM_PATH.
+24 December 2026 ET. **Tested for downstream integration.** [Pins, commands and environment](README.md). Canonical private main rules and version register read through the connector at task start, main observed at `7da2ed21138eb1c1304b4f3bd5b01b8916e3f9c5`. No main merge. Verified all 40 imported Showing blobs and original tree modes, the 11 Core candidate changes and contract parity. Only showing/connected changes after import.
 
-The five examples below use Core’s synthetic test helpers. They exercise review behavior. They are not a replay of the Voice fixtures, previous demo or a combined acceptance run.
+Linux, Python 3.12.16, PostgreSQL 17.12, Node 24.24.0, Playwright 1.62.1 and headless Chromium 143.0.7499.0. Local synthetic data, normal Core API and explicit migration 004 after 003. C$0.
 
-| Scenario | Observed | Boundary |
-| --- | --- | --- |
-| provider-block | Test setup alone approved a synthetic source and received HTTP 409 on confirmation. The Desk showed Reviewed · booking pending and Verification required. Full source unchanged. | The reviewer API cannot see the denial, proof status or approval ID. The verification warning is conservative. |
-| correction | After approval and claim, a synthetic amendment changed home and time. Same review ID, review revision 3 to 4, booking revision 2, open, unassigned and needs review. Old Copy did not write. Old decision got 409. Later independent test cancellation closed the source, with no reopening control and 409 for a forced reopen. | Prior field values are unavailable. The UI flags the update and current values only. The workspace cannot amend or cancel. |
-| manual-review-conflict | Both versions of a unit and conflicting intent were preserved. Concurrent Alice/Bob claims returned 200 and 409. A non-assignee resolve got 403. The winner referred the exception. Three history entries, no linked appointment or callback. | Voice ingestion itself is for the combined gate. |
-| callback-only | Claim, reassign to Bob, resolve and reopen. Five history entries. Reopening cleared assignment and resolution. A subsequent ownership change invalidated Alice’s preview. Legacy callback snapshot unchanged. | No dialler, contact or automatic follow-up. |
-| clean-fixture | Review of an ordinary open viewing was claimed, resolved and reopened. Full appointment snapshot unchanged. Three seeded viewing records remained. | Only review separation tested. No positive provider fixture, simulated confirmation or actual booking run. |
+## Final targeted run
 
-## Final focused run
+Both commands exited 0. **Eight integration groups passed, zero failed, zero skipped.** Seven separate local negative assertions passed, zero failed, zero skipped. These counts exclude the unrun paths below.
 
 ```text
-PASS unconfigured, wrong principal, cross-tenant credential, unmanaged session and origin guards
-PASS observer read only, foreign read/write denial and injected identity/unknown fields
-PASS concurrent claims 200/409, only assignee resolves, disputes visible and excluded from note
-PASS callback claim, reassign, resolve, reopen, mobile focus, keyboard copy and stale owner denial
-PASS source reset on same review, review revision 4 vs appointment 2, stale decision/copy and clipboard denial
-PASS terminal denial, zero external page requests, empty storage, no credential markers · Chromium 143.0.7499.0
-PASS unchanged source snapshots, disputed values, three appointments, zero proofs or confirmations
+PASS seven local negative guards
+PASS managed session, origin, foreign credential, client claims, observer and no-grant writer
+PASS correction blocked stale copy, Alice superseded property/unit/time, Bob current-only, keyboard and pointer
+PASS unknown unit, visible text/selection/revision changes, clipboard denial and assignment race
+PASS same viewing quarantined, generation race, separate escalation and clearance, explicit refresh
+PASS manual stale resolution blocked, distinct post-clear decision, closed viewing and callback transfer denied
+PASS 67 replies, no external page requests or private markers, empty storage, confirmed=false · Chromium 143.0.7499.0
+PASS six reviews retained, no source approval, proof or confirmation
 PASS log canaries, disposable cluster removed and fixed ports released
 ```
 
-The eight lines are grouped checks from one command. The runner exited 0. UI reads and actions used real HTTP through the managed host. Both simultaneous claims used the same revision via two Chromium sessions. The desktop and narrow viewports were 1360×885, 390×844 and 320×720. Checks covered width, control height, keyboard activation and mobile queue focus. The page network check was scoped to managed contexts. Storage and credential checks sampled page requests, responses, markup and browser state. The log check scanned generated credentials and selected synthetic contact and listing markers in the temporary API and database logs. All observed workspace JSON responses carried confirmed=false. SQL found zero confirmation proofs and zero confirmed appointments in the seeded tenant.
+- The six Harbour cases remained six. The original showing survived a signed divergent delivery. An old clearance lost to a second generation with 409. Reviewer clearance returned 401. The private supervisor checked both escalation messages against the original item using a separate adjudicator credential. The automated driver explicitly retained the original. No clearance in the UI. Approval and transfer remained blocked until a separate source refresh. The source stayed pending.
+- A manual hold cleared ownership. A stale resolve failed. The decision was made separately after clearance. A callback and a terminal viewing could not be exported. No confirmation proof or confirmed appointment existed in either tenant at the end.
+- Alice's preview became stale after a real correction. An explicit fresh Enter copied only the current authorized note with a separately marked SUPERSEDED block. Bob’s copy contained only the current home and time. The unit remained unknown on an unmapped reference. The recorder saw three permitted writes in total, zero disputed or stale writes. Tested an interleaved assignment before copy, a changed visible selection, revision, time and note, denied clipboard and a programmatic click. The final read cannot cover a change after the server reply.
+- The browser test used 1360×885, 390×844 and 320×720 viewports. It sampled requests, all JSON replies before browser fulfillment, final markup, cookies, session/local storage and IndexedDB. The API and PG log scan used generated credentials, sampled identifiers, a preview tag and synthetic content canaries. These are bounded checks, not a general audit. No payloads or credentials are in this evidence.
+- The local guards separately injected missing integrity on the queue, detail and action response, inconsistent hold flags, stale audit, changed preview tag and different projection. They exercise the broker only. The integration run used actual Core responses with a test-only clipboard recorder.
 
-An initial attempt required Fetch Metadata on every POST. Chromium supplied Origin but omitted that optional header on intercepted requests. The final host checks frame origin, exact POST Origin, session channel and application header, and rejects inconsistent Fetch Metadata when supplied. The final run passed after that correction.
+## Failure record and limits
 
-The OS clipboard was replaced by an in-memory recorder in the tests only. Trusted Enter activation copied exactly the preview after reread. Synthetic clicks, a changed owner and a correction did not copy. A simulated clipboard denial cleared the preview. Real OS clipboard permission, headed browser, physical mobile, long session expiry, human identity verification outside the local supervisor, positive provider simulation, Voice integration and the complete v0.2 suite were not tested. No external CRM, calls, providers, Windows, deployment or production changes.
+The initial workflow checks passed but its final asynchronous privacy scan stalled. The run was interrupted and its private lab directories removed. The replacement checks the actual bytes at the managed context boundary, checks storage directly and adds a watchdog. The final targeted run completed and verified cleanup.
+
+No full old regression, Voice integration, simultaneous transaction stress, live appointment, provider, CRM, phone, Windows or deployment run. No display was available for the optional headed rehearsal. Real OS clipboard permissions, physical phones, the independent paired benchmark and ROI remain unverified. The next owner is the Core integrator for AVA-031-GATE.

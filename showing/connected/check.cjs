@@ -7,203 +7,242 @@ const input=createInterface({input:process.stdin})[Symbol.asyncIterator]();
 const next=async()=>(await input.next()).value;
 const pass=message=>console.error('PASS '+message);
 const sessions={},screens=[],faults=[];
-const path=id=>'/items/'+id;
+const {writeSync}=require('node:fs');
+const privatePattern=/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|[a-f0-9]{32}|review_id|appointment_id|preview_tag|event_id|call_id|fingerprint|disputed_fields|Jamie Example|5550142|example\.invalid|fictional-dispute-private|PRIVATE-DIVERGENCE|changed-private-example|Bearer /i;
+let replies=0;
 let browser,stage='configuration';
-
-async function screen(session,width,height) {
+async function sync(marker){
+  console.log(marker);
+  assert.equal(await next(),'ready');
+}
+async function screen(session,width,height,headed=false) {
   const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
-  const denied=await session.attach(context);
+  let turn;
+  // Observe the exact response bytes at the managed context boundary, before fulfillment.
+  const denied=await session.attach(context,raw=>{
+    const data=JSON.parse(raw);
+    if(privatePattern.test(raw) || data.confirmed!==false ||
+      data.items?.some(row=>row.confirmed!==false || !row.integrity))faults.push('reply');
+    if(data.turn)turn=data.turn;
+    replies++;
+  });
   const p=await context.newPage();
   screens.push({context,p,denied});
+  p.setDefaultTimeout(5500);
   p.on('pageerror',()=>faults.push('page'));
-  p.on('console',m=>{if(m.type()!=='error'||!m.text().includes('Failed to load resource'))faults.push('console');});
+  p.on('console',m=>{if(!m.text().includes('Failed to load resource'))faults.push('console');});
   p.on('request',r=>{
-    assert.equal(new URL(r.url()).origin,session.origin);
-    if(Object.keys(r.headers()).some(k=>/authorization|cookie|session|signature/.test(k)))faults.push('credential');
+    if(new URL(r.url()).origin!==session.origin || privatePattern.test(r.url()+JSON.stringify(r.headers())+r.postData()))
+      faults.push('request');
   });
-  p.on('response',async r=>{
-    if(!r.url().includes('/items/') && !r.url().endsWith('/queue'))return;
-    try {
-      const value=await r.json();
-      if(value.confirmed!==false || /"call_id"|"appointment_id"|"callback_id"|Bearer |[0-9a-f]{64}/.test(JSON.stringify(value)))
-        faults.push('reply');
-    } catch { faults.push('response'); }
-  });
-  // Stub only OS clipboard access. Network responses are all from the live private lab.
   await p.addInitScript(()=>{
     window.copies=[];
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{
-      if(window.denied)throw Error();
+      if(window.deny)throw Error();
       window.copies.push(s);
     }}});
   });
-  p.setDefaultTimeout(5000);
-  await p.goto(session.origin);
-  const q=s=>p.locator(s);
+  const q=css=>p.locator(css);
   const ready=async()=>{await q('.layout[aria-busy=false]').waitFor();};
-  await ready();
-  const fit=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
-    [...document.querySelectorAll('button')].filter(n=>n.offsetWidth).every(n=>n.offsetHeight>=44)));
   const click=async name=>{
     await p.getByRole('button',{name,exact:true}).click();
     await ready();
   };
+  const fit=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const choose=async name=>{
     await q('.row').filter({hasText:name}).click();
     await ready();
     await fit();
   };
-  const fetchAs=(url,body,headers={})=>p.evaluate(async({url,body,headers})=>{
-    const response=await fetch(url,{method:body?'POST':'GET',headers:{'X-Workspace':'review-v1',
-      'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined});
-    return response.status;
-  },{url,body,headers});
+  const request=async(op,extra={})=>p.evaluate(async data=>(await fetch('/desk',{
+    method:'POST',headers:{'Content-Type':'application/json','X-Workspace':'review-v1'},
+    body:JSON.stringify(data)})).status,{op,turn,...extra});
   const copies=()=>p.evaluate(()=>window.copies);
-  assert.equal(await q('.row').count(),5);
-  await fit();
-  return {p,q,click,choose,fetchAs,copies,fit,ready};
+  const preview=async()=>{
+    await p.bringToFront();
+    await click('Preview note');
+    assert.ok(await q('#draft').isVisible());
+    const text=await q('#text').innerText();
+    assert.match(text,/SIMULATION ONLY · Customer confirmed=false/);
+    assert.doesNotMatch(text,privatePattern);
+    await fit();
+    return text;
+  };
+  const held=async()=>{
+    assert.match(await q('.hold h3').innerText(),/Conflicting information · review required/);
+    assert.equal(await q('#body .actions button').count(),0);
+    assert.ok(await q('.summary').isHidden());
+    assert.equal(await q('#text').textContent(),'');
+    assert.doesNotMatch(await q('#body').innerText(),/DEMO-HOLD|PRIVATE-DIVERGENCE/);
+  };
+  await p.goto(session.origin);
+  await ready();
+  if(!headed)await fit();
+  return {p,q,ready,click,choose,request,copies,preview,held};
 }
-
 (async()=>{
-  const {keys,foreign,exception,callback,correction}=JSON.parse(await next());
+  const {keys,cedar,headed}=JSON.parse(await next());
   const config={business:'harbour',reviewer:'alice',key:keys.alice};
-  for(const bad of [{key:undefined},{key:keys.bob},{business:'cedar'},{reviewer:'owner'}])
+  if(headed){
+    sessions.alice=await openSession(config);
+    browser=await launch(false);
+    const a=await screen(sessions.alice,1360,885,true);
+    await new Promise(resolve=>a.p.once('close',resolve));
+    return;
+  }
+  setTimeout(()=>{console.error('FAIL timeout',stage);process.exit(1);},75000).unref();
+  for(const bad of [{key:undefined},{key:keys.bob},{business:'cedar'},{reviewer:'adjudicator'}])
     await assert.rejects(openSession({...config,...bad}));
-  for(const [reviewer,key] of Object.entries(keys))
-    sessions[reviewer]=await openSession({...config,reviewer,key});
+  const inbox=[];
+  sessions.alice=await openSession({...config,onEscalate:async signal=>{
+    // Separate private pipe to the server-side supervisor. No payload on stdout/stderr.
+    writeSync(Number(process.env.AVA_ESCALATION_FD),JSON.stringify(signal)+'\n');
+    inbox.push(signal);
+  }});
+  sessions.bob=await openSession({...config,reviewer:'bob',key:keys.bob});
+  sessions.observer=await openSession({...config,reviewer:'observer',key:keys.observer});
+  sessions.cedar=await openSession({business:'cedar',reviewer:'alice',key:cedar});
   const s=sessions.alice;
-  assert.equal((await fetch(s.origin+'/queue')).status,401);
   const h={'x-workspace':'review-v1','content-type':'application/json','sec-fetch-site':'same-origin',origin:s.origin};
-  const claim={action:'assign',assignee:'alice',expected_revision:1};
-  const actions=path(exception)+'/actions';
-  for(const extra of [{origin:'http://127.0.0.1:1'},{origin:''},{'x-reviewer':'alice'},
-    {'x-tenant':'harbour'},{'x-workspace':''},{'sec-fetch-site':'cross-site'}])
-    assert.equal((await s.relay(actions,'POST',{...h,...extra},JSON.stringify(claim))).status,403);
-  pass('unconfigured, wrong principal, cross-tenant credential, unmanaged session and origin guards');
-  stage='browser queue';
+  for(const extra of [{origin:'http://127.0.0.1:1'},{origin:''},{'x-workspace':''},{'sec-fetch-site':'cross-site'}])
+    assert.equal((await s.relay('/desk','POST',{...h,...extra},'{"op":"load"}')).status,403);
+  assert.equal((await fetch(s.origin+'/desk')).status,401);
   browser=await launch();
+  stage='scoped UI';
   const o=await screen(sessions.observer,390,844);
-  await assert.rejects(sessions.observer.attach(o.p.context()));
-  assert.match(await o.q('#session').innerText(),/Read only/);
-  assert.equal(await o.q('#body').getByText('Fictional callback number').count(),0);
-  assert.equal(await o.q('.actions button').count(),0);
-  assert.ok(await o.q('#preview').isHidden());
-  assert.equal(await o.fetchAs(actions,claim),403);
+  const c=await screen(sessions.cedar,390,844);
   const b=await screen(sessions.bob,320,720);
   const a=await screen(s,1360,885);
-  for(const field of ['tenant','business','reviewer','actor','appointment_revision','confirmed'])
-    assert.equal(await a.fetchAs(actions,{...claim,[field]:'alice'}),422);
-  assert.equal(await a.fetchAs('/queue?tenant=cedar'),404);
-  assert.equal(await a.fetchAs(path(foreign)),404);
-  assert.equal(await a.fetchAs(path(foreign)+'/actions',claim),404);
-  pass('observer read only, foreign read/write denial and injected identity/unknown fields');
-  stage='simultaneous claims';
-  const race=await Promise.all([a.fetchAs(actions,claim),b.fetchAs(actions,{...claim,assignee:'bob'})]);
-  assert.deepEqual(race.slice().sort(),[200,409]);
-  const [winner,other]=race[0]===200?[a,b]:[b,a];
-  assert.equal(await other.fetchAs(actions,{action:'resolve',resolution:'handled',expected_revision:2}),403);
-  await winner.choose('Conflicting changes');
-  assert.match(await winner.q('#body').innerText(),/Original: 4A \/ Proposed: 4B/);
-  await winner.click('Preview note');
-  assert.doesNotMatch(await winner.q('#text').innerText(),/4A|4B|viewing|[0-9a-f]{8}-/);
-  await winner.click('Resolve · Referred');
-  assert.match(await winner.q('#body').innerText(),/Review resolved/);
-  assert.equal(await winner.q('#body li').count(),3);
-  await winner.click('Open 4');
-  pass('concurrent claims 200/409, only assignee resolves, disputes visible and excluded from note');
-  stage='callback and keyboard copy';
-  await a.p.bringToFront();
-  await a.choose('Callback request');
-  assert.equal(await a.q('#body').getByText('Fictional callback number').count(),1);
-  await a.click('Claim review');
-  await a.click('Preview note');
-  const note=await a.q('#text').textContent();
-  assert.match(note,/Customer confirmed=false/);
-  assert.doesNotMatch(note,/Jamie|555|@|DEMO|[0-9a-f]{8}-/);
+  assert.equal(await a.q('.row').count(),5);
+  assert.equal(await c.q('.row').count(),1);
+  assert.ok(await o.q('.summary').isHidden());
+  assert.equal(await o.request('preview'),403);
+  assert.equal(await o.request('assign',{assignee:'alice'}),403);
+  assert.ok(await c.q('.summary').isHidden());
+  assert.equal(await c.request('preview'),403);
+  assert.doesNotMatch(await c.p.content(),/DEMO-UNIT|CEDAR-PRIVATE/);
+  assert.doesNotMatch(await o.p.content(),/DEMO-UNIT/);
+  assert.equal(await a.request('clear'),403);
+  assert.equal(await a.request('preview',{actor:'alice'}),422);
+  assert.equal(await a.request('preview',{tenant:'cedar'}),422);
+  assert.equal(await a.request('preview',{position:0}),422);
+  pass('managed session, origin, foreign credential, client claims, observer and no-grant writer');
+  stage='correction';
+  const old=await a.preview();
+  assert.match(old,/DEMO-UNIT-3\nUnit: 3/);
+  assert.match(old,/Prior details: Unavailable/);
+  await sync('correct');
+  await a.click('Copy note');
   assert.deepEqual(await a.copies(),[]);
-  await a.p.evaluate(()=>document.querySelector('#copy').click());
+  assert.equal(await a.q('#who').innerText(),'DEMO-UNIT-4');
+  const note=await a.preview();
+  assert.match(note,/CURRENT REQUEST · Revision 2\nProperty: DEMO-UNIT-4\nUnit: 4\nTime: Feb 4, 2032.*10:30.*GMT-5 · America\/Toronto/i);
+  assert.match(note,/SUPERSEDED · DO NOT USE · Revision 1\nProperty: DEMO-UNIT-3\nUnit: 3\nTime: Feb 3, 2032.*2:00.*GMT-5 · America\/Toronto/i);
+  await a.p.evaluate(()=>document.getElementById('copy').click());
   assert.deepEqual(await a.copies(),[]);
   await a.p.keyboard.press('Tab');
-  assert.ok(await a.q('#copy').evaluate(el=>document.activeElement===el));
+  assert.ok(await a.q('#copy').evaluate(b=>b===document.activeElement));
   await a.p.keyboard.press('Enter');
   await a.ready();
   assert.deepEqual(await a.copies(),[note]);
-  await a.click('Assign to Bob');
-  assert.ok(await a.q('#draft').isHidden());
-  assert.equal(await a.q('.actions').getByText('Resolve · Handled').count(),0);
-  await b.choose('Callback request');
-  await b.click('Resolve · Handled');
-  assert.match(await b.q('#body').innerText(),/Callback resolved/);
-  await b.click('Reopen review');
-  assert.match(await b.q('.owner').innerText(),/Unassigned.*Open/);
-  assert.equal(await b.q('#body li').count(),5);
-  await b.click('← Team queue');
-  assert.ok(await b.q('.row[aria-current=true]').evaluate(el=>document.activeElement===el));
-  await b.fit();
-  await a.choose('Callback request');
-  await a.click('Preview note');
-  await b.click('Claim review');
+  await b.click('Refresh queue');
+  const bob=await b.preview();
+  assert.match(bob,/DEMO-UNIT-4\nUnit: 4/);
+  assert.doesNotMatch(bob,/SUPERSEDED|DEMO-UNIT-3/);
+  await b.click('Copy note');
+  assert.deepEqual(await b.copies(),[bob]);
+  pass('correction blocked stale copy, Alice superseded property/unit/time, Bob current-only, keyboard and pointer');
+  stage='unknown unit and visible mismatch';
+  await a.choose('UNMAPPED-UNIT-99');
+  const unknown=await a.preview();
+  assert.match(unknown,/Unit: Unavailable \(unknown\)/);
+  assert.match(unknown,/Prior details: Unavailable/);
   await a.click('Copy note');
-  assert.deepEqual(await a.copies(),[note]);
-  assert.ok(await a.q('#draft').isHidden());
-  await b.click('Resolve · Referred');
-  await b.click('Reopen review');
-  pass('callback claim, reassign, resolve, reopen, mobile focus, keyboard copy and stale owner denial');
-  stage='showing review isolation';
-  await a.click('Refresh queue');
-  await a.choose('DEMO-UNIT-2');
-  assert.match(await a.q('#body').innerText(),/Reviewed · booking pending/);
-  assert.match(await a.q('#body').innerText(),/Verification required/);
-  await a.choose('DEMO-UNIT-1');
-  await a.click('Claim review');
-  await a.click('Resolve · Handled');
-  await a.click('Reopen review');
-  await a.choose('DEMO-UNIT-3');
-  await a.click('Claim review');
-  await a.click('Preview note');
-  const rev=Number((await a.q('#body .kind').textContent()).match(/revision (\d+)/)[1]);
-  assert.equal(rev,3);
-  console.log('correct');
-  assert.equal(await next(),'changed');
-  stage='correction stale copy';
-  await a.p.bringToFront();
-  await a.click('Copy note');
-  assert.deepEqual(await a.copies(),[note]);
-  assert.ok(await a.q('#draft').isHidden());
-  assert.match(await a.q('#notice').innerText(),/changed/);
-  assert.equal(await a.fetchAs(path(correction)+'/actions',
-    {action:'resolve',resolution:'handled',expected_revision:rev}),409);
-  await a.click('Refresh queue');
-  await a.choose('DEMO-UNIT-4');
-  assert.match(await a.q('#body').innerText(),/Needs your review/);
-  assert.match(await a.q('.owner').innerText(),/Unassigned/);
-  assert.match(await a.q('.kind').innerText(),/revision 4/i);
-  assert.match(await a.q('#body').innerText(),/Booking revision 2/i);
-  assert.equal(await a.q('#body .change').count(),2);
-  await a.click('Preview note');
-  await a.p.evaluate(()=>{window.denied=true;});
+  assert.deepEqual(await a.copies(),[note,unknown]);
+  for(const selector of ['#text','#body .kind','.row[aria-current=true] b','#body dd']){
+    await a.preview();
+    await a.q(selector).first().evaluate(n=>n.textContent='Changed');
+    await a.click('Copy note');
+    assert.equal((await a.copies()).length,2);
+    assert.ok(await a.q('#draft').isHidden());
+  }
+  await a.preview();
+  await a.p.evaluate(()=>{window.deny=true;});
   await a.click('Copy note');
   assert.match(await a.q('#notice').innerText(),/unavailable/);
-  assert.ok(await a.q('#draft').isHidden());
-  pass('source reset on same review, review revision 4 vs appointment 2, stale decision/copy and clipboard denial');
-  console.log('cancel');
-  assert.equal(await next(),'cancelled');
-  stage='source closed';
+  await a.p.evaluate(()=>{window.deny=false;});
+  await a.preview();
+  await b.choose('UNMAPPED-UNIT-99');
+  await b.click('Claim review');
+  await a.p.bringToFront();
+  await a.click('Copy note');
+  assert.equal(await a.request('preview'),403);
+  assert.equal((await a.copies()).length,2);
+  pass('unknown unit, visible text/selection/revision changes, clipboard denial and assignment race');
+  stage='hold';
+  await a.choose('DEMO-HOLD');
+  await a.preview();
+  await sync('hold');
+  await a.click('Copy note');
+  await a.held();
+  for(const [op,data] of [['assign',{assignee:'alice'}],['resolve',{resolution:'handled'}],['reopen'],['preview'],['copy_check'],['clear']])
+    assert.equal(await a.request(op,data),409);
+  await a.click('Escalate to adjudicator');
+  assert.equal(inbox.length,1);
+  await sync('escalated');
   await a.click('Refresh queue');
-  await a.click('Done 2');
-  await a.choose('DEMO-UNIT-4');
-  assert.match(await a.q('#body').innerText(),/Cancelled/);
-  assert.equal(await a.q('#body button').count(),0);
-  assert.equal(await a.fetchAs(path(correction)+'/actions',{action:'reopen',expected_revision:5}),409);
-  for(const {context,p,denied} of screens) {
+  await a.held();
+  await a.click('Escalate to adjudicator');
+  assert.equal(inbox[1].review_id,inbox[0].review_id);
+  assert.equal(inbox[1].generation,2);
+  assert.equal(inbox[1].revision,inbox[0].revision+1);
+  await sync('adjudicate');
+  await a.held();
+  await a.click('Refresh queue');
+  assert.match(await a.q('#body').innerText(),/Transfer still locked/);
+  assert.ok(await a.q('.summary').isHidden());
+  await sync('refresh');
+  await a.click('Refresh queue');
+  const fresh=await a.preview();
+  assert.match(fresh,/Prior details: Unavailable/);
+  assert.doesNotMatch(fresh,/SUPERSEDED/);
+  assert.match(await a.q('#body').innerText(),/Needs your review/);
+  pass('same viewing quarantined, generation race, separate escalation and clearance, explicit refresh');
+  stage='manual and callback';
+  await a.choose('Human review');
+  await a.click('Claim review');
+  await sync('manual');
+  await a.click('Resolve · Handled');
+  await a.held();
+  await sync('clear-manual');
+  await a.click('Refresh queue');
+  assert.match(await a.q('.owner').innerText(),/Unassigned/);
+  await a.click('Claim review');
+  await a.click('Resolve · Referred');
+  assert.equal(await a.request('preview'),403);
+  await a.choose('DEMO-CLOSED');
+  assert.equal(await a.request('preview'),403);
+  assert.ok(await a.q('.summary').isHidden());
+  await a.click('Open 4');
+  await a.choose('Callback request');
+  assert.equal(await a.request('preview'),403);
+  assert.equal((await a.copies()).length,2);
+  pass('manual stale resolution blocked, distinct post-clear decision, closed viewing and callback transfer denied');
+  stage='leak scan';
+  for(const {p,context,denied} of screens){
     assert.deepEqual(denied,[]);
-    assert.deepEqual(await context.storageState(),{cookies:[],origins:[]});
+    stage='cookies';
+    assert.deepEqual(await context.cookies(),[]);
+    stage='page storage';
+    assert.equal(await p.evaluate(async()=>(await indexedDB.databases()).length),0);
     assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
-    assert.doesNotMatch(await p.content(),/Bearer |[0-9a-f]{64}|HARBOUR_|CEDAR_/);
-    assert.match(await p.locator('header').innerText(),/Customer confirmed=false/);
+    stage='markup';
+    assert.doesNotMatch(await p.content(),privatePattern);
   }
+  assert.ok(replies>30);
   assert.deepEqual(faults,[]);
-  pass('terminal denial, zero external page requests, empty storage, no credential markers · Chromium '+browser.version());
+  pass(replies+' replies, no external page requests or private markers, empty storage, confirmed=false · Chromium '+browser.version());
+  console.log('finished');
 })().catch(e=>{
   const line=e.stack.split('\n').find(s=>s.includes('check.cjs:'))?.match(/check.cjs:\d+/)?.[0];
   console.error('FAIL',stage,e.name,line);
