@@ -1,0 +1,1325 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AVA Core private review supplement",
+    "version": "0.3.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000"
+    }
+  ],
+  "paths": {
+    "/v1/{business}/reviews": {
+      "get": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "outstanding",
+                "resolved",
+                "all"
+              ],
+              "default": "outstanding"
+            }
+          }
+        ],
+        "security": [
+          {
+            "Reviewer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewQueue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueue"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/{business}/reviews/{review_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "Reviewer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewDetail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          },
+          "404": {
+            "description": "Unknown review"
+          }
+        }
+      }
+    },
+    "/v1/{business}/reviews/{review_id}/audit": {
+      "get": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "Reviewer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewAudit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewAudit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          },
+          "404": {
+            "description": "Unknown review"
+          }
+        }
+      }
+    },
+    "/v1/{business}/reviews/{review_id}/actions": {
+      "post": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "Reviewer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          },
+          "404": {
+            "description": "Unknown review"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "413": {
+            "description": "Too large"
+          },
+          "415": {
+            "description": "JSON required"
+          },
+          "403": {
+            "description": "Not permitted"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{business}/review-metrics": {
+      "get": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "Reviewer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewMetrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMetrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/{business}/webhooks/review": {
+      "post": {
+        "parameters": [
+          {
+            "name": "business",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "harbour",
+                "cedar"
+              ]
+            }
+          },
+          {
+            "name": "X-Ava-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,12}$",
+              "description": "Unix seconds within 300 seconds"
+            }
+          }
+        ],
+        "security": [
+          {
+            "VoiceReview": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReviewReceipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "503": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "413": {
+            "description": "Too large"
+          },
+          "415": {
+            "description": "JSON required"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExceptionIntake"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Dispute": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "enum": [
+              "intent",
+              "full_name",
+              "phone",
+              "email",
+              "listing_ref",
+              "unit",
+              "agent",
+              "slots",
+              "identity",
+              "other"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "original": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed"
+          }
+        },
+        "required": [
+          "field",
+          "original",
+          "proposed"
+        ],
+        "title": "Dispute",
+        "type": "object"
+      },
+      "ExceptionIntake": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "const": "voice",
+            "title": "Source",
+            "type": "string"
+          },
+          "synthetic": {
+            "const": true,
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "event_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "call_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Call Id",
+            "type": "string"
+          },
+          "input_revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "mixed_intent",
+              "revision_conflict",
+              "correction_after_attempt",
+              "post_confirmation_correction",
+              "uncertain_identity",
+              "ambiguous_details",
+              "delivery_uncertain",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "disputed_fields": {
+            "items": {
+              "$ref": "#/components/schemas/Dispute"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Disputed Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "synthetic",
+          "event_id",
+          "call_id",
+          "input_revision",
+          "reason",
+          "disputed_fields"
+        ],
+        "title": "ExceptionIntake",
+        "type": "object"
+      },
+      "Assign": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "assign",
+            "title": "Action",
+            "type": "string"
+          },
+          "expected_revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "assignee": {
+            "enum": [
+              "alice",
+              "bob"
+            ],
+            "title": "Assignee",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision",
+          "assignee"
+        ],
+        "title": "Assign",
+        "type": "object"
+      },
+      "Resolve": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "resolve",
+            "title": "Action",
+            "type": "string"
+          },
+          "expected_revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "resolution": {
+            "enum": [
+              "handled",
+              "duplicate",
+              "referred"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision",
+          "resolution"
+        ],
+        "title": "Resolve",
+        "type": "object"
+      },
+      "Reopen": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "reopen",
+            "title": "Action",
+            "type": "string"
+          },
+          "expected_revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision"
+        ],
+        "title": "Reopen",
+        "type": "object"
+      },
+      "ReviewReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_:.~-]{0,99}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "review_id",
+          "event_id",
+          "duplicate",
+          "confirmed"
+        ],
+        "title": "ReviewReceipt",
+        "type": "object"
+      },
+      "ReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "viewing",
+              "callback",
+              "manual_review"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mixed_intent",
+                  "revision_conflict",
+                  "correction_after_attempt",
+                  "post_confirmation_correction",
+                  "uncertain_identity",
+                  "ambiguous_details",
+                  "delivery_uncertain",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "viewing_request",
+                  "callback_requested"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "assigned",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "enum": [
+                  "alice",
+                  "bob"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "handled",
+                  "duplicate",
+                  "referred"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "source_closed",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "appointment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Id"
+          },
+          "callback_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Id"
+          },
+          "source_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending_approval",
+                  "approved",
+                  "cancelled",
+                  "declined",
+                  "confirmed",
+                  "pending_review"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Status"
+          },
+          "appointment_revision": {
+            "anyOf": [
+              {
+                "maximum": 2147483647,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Revision"
+          },
+          "listing_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Ref"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "review_id",
+          "kind",
+          "reason",
+          "status",
+          "assignee",
+          "resolution",
+          "revision",
+          "created_at",
+          "updated_at",
+          "appointment_id",
+          "callback_id",
+          "source_status",
+          "appointment_revision",
+          "listing_ref",
+          "starts_at",
+          "confirmed"
+        ],
+        "title": "ReviewItem",
+        "type": "object"
+      },
+      "ReviewQueue": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewer": {
+            "enum": [
+              "alice",
+              "bob",
+              "observer"
+            ],
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reviewer",
+          "can_decide",
+          "items",
+          "confirmed"
+        ],
+        "title": "ReviewQueue",
+        "type": "object"
+      },
+      "Contact": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "required": [
+          "full_name",
+          "phone",
+          "email"
+        ],
+        "title": "Contact",
+        "type": "object"
+      },
+      "ReviewDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "viewing",
+              "callback",
+              "manual_review"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mixed_intent",
+                  "revision_conflict",
+                  "correction_after_attempt",
+                  "post_confirmation_correction",
+                  "uncertain_identity",
+                  "ambiguous_details",
+                  "delivery_uncertain",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "viewing_request",
+                  "callback_requested"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "assigned",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "enum": [
+                  "alice",
+                  "bob"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "handled",
+                  "duplicate",
+                  "referred"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "source_closed",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "appointment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Id"
+          },
+          "callback_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Id"
+          },
+          "source_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending_approval",
+                  "approved",
+                  "cancelled",
+                  "declined",
+                  "confirmed",
+                  "pending_review"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Status"
+          },
+          "appointment_revision": {
+            "anyOf": [
+              {
+                "maximum": 2147483647,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Revision"
+          },
+          "listing_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Ref"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "input_revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Input Revision",
+            "type": "integer"
+          },
+          "buyer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disputed_fields": {
+            "items": {
+              "$ref": "#/components/schemas/Dispute"
+            },
+            "title": "Disputed Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "review_id",
+          "kind",
+          "reason",
+          "status",
+          "assignee",
+          "resolution",
+          "revision",
+          "created_at",
+          "updated_at",
+          "appointment_id",
+          "callback_id",
+          "source_status",
+          "appointment_revision",
+          "listing_ref",
+          "starts_at",
+          "confirmed",
+          "call_id",
+          "input_revision",
+          "buyer",
+          "disputed_fields"
+        ],
+        "title": "ReviewDetail",
+        "type": "object"
+      },
+      "AuditEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "enum": [
+              "alice",
+              "bob",
+              "core",
+              "voice"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "created",
+              "source_changed",
+              "source_closed",
+              "assign",
+              "resolve",
+              "reopen"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "assigned",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "enum": [
+                  "alice",
+                  "bob"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "handled",
+                  "duplicate",
+                  "referred"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "source_closed",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "action",
+          "revision",
+          "status",
+          "assignee",
+          "resolution",
+          "occurred_at"
+        ],
+        "title": "AuditEntry",
+        "type": "object"
+      },
+      "ReviewAudit": {
+        "additionalProperties": false,
+        "properties": {
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "review_id",
+          "entries",
+          "confirmed"
+        ],
+        "title": "ReviewAudit",
+        "type": "object"
+      },
+      "ReviewMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "viewing": {
+            "title": "Viewing",
+            "type": "integer"
+          },
+          "callback": {
+            "title": "Callback",
+            "type": "integer"
+          },
+          "manual_review": {
+            "title": "Manual Review",
+            "type": "integer"
+          },
+          "assigned": {
+            "title": "Assigned",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "confirmed": {
+            "const": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "viewing",
+          "callback",
+          "manual_review",
+          "assigned",
+          "resolved",
+          "confirmed"
+        ],
+        "title": "ReviewMetrics",
+        "type": "object"
+      },
+      "ReviewAction": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Assign"
+          },
+          {
+            "$ref": "#/components/schemas/Resolve"
+          },
+          {
+            "$ref": "#/components/schemas/Reopen"
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "Reviewer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Individual tenant reviewer, server only."
+      },
+      "VoiceReview": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Ava-Signature",
+        "description": "Dedicated tenant review hook. Lowercase hex HMAC-SHA256 of UTF-8 business.timestamp. followed by exact JSON bytes. Max 16384 bytes."
+      }
+    }
+  }
+}
