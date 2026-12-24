@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AVA · Showing Desk 0.2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#163b35;font:15px/1.45 Arial,Helvetica,sans-serif}
+button,select,input{font:inherit;color:inherit;border:1px solid #bccdc6;background:#fff;padding:10px 13px;border-radius:9px;min-height:44px;max-width:100%}
+button{cursor:pointer;font-weight:600;font-size:14px}button:hover{background:#e2f2e8}button:disabled{opacity:.58;cursor:default}
+button:focus-visible,input:focus,select:focus,summary:focus-visible{outline:3px solid #77b89a;outline-offset:2px}
+button.primary{background:#12644e;border-color:#12644e;color:white}button.primary:hover{background:#124836}
+button.danger{color:#983b30;border-color:#e9c9bf}
+header{background:#112f2c;color:white}
+.bar,main{max-width:1160px;margin:auto;padding:0 24px}
+.bar,.line,nav,.actions,.head{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.bar,.line,.head{justify-content:space-between}.bar{min-height:74px;padding-top:10px;padding-bottom:10px}
+strong.logo{font-size:24px;letter-spacing:4px}.logo span{color:#a8efb5}
+nav{background:#234340;padding:4px;border-radius:12px;gap:3px}nav button{background:none;border:none;color:#dce8df;min-height:38px}
+nav button[aria-pressed=true],nav button:hover{background:#d7f5dc;color:#18483d}
+small,.muted,footer{color:#536c64;font-size:13px}.tag,.eyebrow{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:1.1px;text-transform:uppercase}
+.tag{color:#b7ebc8}.head{padding:26px 0 20px}h1,h2,h3,p{margin:0}h1{font-size:34px;letter-spacing:-1.2px}h2{font-size:19px;letter-spacing:-.4px}h3{font-size:22px}
+.layout{display:grid;grid-template-columns:minmax(0, .84fr) minmax(0,1.36fr);gap:20px;align-items:start}
+.panel,article{padding:21px;border:1px solid #d5dfda;background:white;border-radius:15px;box-shadow:0 2px 3px #143f3210;min-width:0}
+section,article,main,form,div,label{min-width:0;overflow-wrap:anywhere}
+label{display:block;margin:14px 0;font-weight:600;font-size:13px}
+input,select{display:block;width:100%;font-weight:400;font-size:16px;margin-top:5px}
+.pair{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:10px}
+.pair label{margin:0 0 14px}.pair select{font-size:15px;padding:8px 5px}form button{width:100%}
+.scene{border-radius:11px;margin-top:14px;background:#e5f2e6;display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:102px;padding-left:15px}
+.scene svg{max-width:42%;align-self:end}.scene b{display:block;font-size:17px}
+#note{padding:11px 14px;border-radius:9px;background:#e3ede7;margin:0 0 14px;font-size:14px}
+#note.error{background:#f8e5de;color:#853127}
+#queue{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.empty{display:grid;align-content:center;min-height:285px;background:#fafcfb;border:1px dashed #a7bdb2;text-align:center;padding:22px;border-radius:14px}
+.empty svg{margin:0 auto 14px}.empty p{max-width:320px;margin:7px auto}
+.badge{display:inline-block;padding:5px 10px;background:#fff0cd;color:#785018;border-radius:7px;font-weight:650;font-size:13px}
+.done{background:#dbf3dc;color:#165039}.closed{background:#eeeae7;color:#724941}
+article h3{margin-top:12px}.checks{margin:14px 0;background:#f4f7f5;border-radius:10px;padding:6px 14px}
+.checks .line{padding:8px 0;border-bottom:1px solid #dce6df;font-size:14px}.checks .line:last-child{border:0}
+.checks button{padding:5px 12px;min-height:38px}.pass{font-weight:650;color:#156140}
+.actions{gap:0;margin:-4px}.actions button{margin:4px}article .actions{margin-top:8px}details{margin-top:14px}summary{font-weight:600;cursor:pointer;padding:5px 0;font-size:14px}
+pre{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;color:#d4fee4;background:#143732;padding:15px;border-radius:10px}
+footer{padding:22px 0 35px}iframe{width:100%;height:calc(100vh - 76px);border:0;background:white}
+[hidden]{display:none!important}
+@media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr);gap:14px}.bar,main{padding-left:14px;padding-right:14px}
+nav{order:3;width:100%}nav button{flex:1;padding:7px 4px;min-height:44px}.bar{gap:6px}.head{padding:16px 0}h1{font-size:28px}
+.panel,article{padding:15px}.checks button{min-height:44px}.pair{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}input{padding:8px 5px}
+iframe{height:calc(100vh - 113px)}.empty{min-height:180px}.empty svg{display:none}}
+@media(max-width:420px){.pair{grid-template-columns:minmax(0,1fr);gap:0}.tag{letter-spacing:0}.scene svg{max-width:30%}}
+</style></head>
+<body>
+<header><div class="bar"><strong class="logo">AVA<span>.</span></strong>
+<nav aria-label="Simulation mode"><button id="coreTab" aria-pressed="true">Core mock</button><button id="soloTab" aria-pressed="false">Standalone</button></nav>
+<span class="tag">Offline · Fictional only</span></div></header>
+<main id="mock">
+<div class="head"><div><h1>Showing desk</h1><p class="muted">Harbour Example Realty · Hamilton, ON</p></div>
+<div class="actions"><button id="retry" disabled>Replay intake</button><button id="clear">Reset mock</button></div></div>
+<div class="layout">
+<form class="panel" id="intake">
+<div class="line"><h2>New viewing</h2><span class="eyebrow">30 min</span></div>
+<div class="scene"><div><b id="area"></b><span class="muted" id="listing"></span></div>
+<svg viewBox="0 0 170 104" width="170" aria-hidden="true" fill="none" stroke="#225546" stroke-width="2" stroke-linejoin="round">
+<circle cx="119" cy="36" r="28" fill="#ffda8f" stroke="none"/><path fill="#80b39a" d="M12 96V55L48 25H98L136 55V96Z"/>
+<path fill="#fffdf3" d="M12 96V55L48 25L84 55V96Z"/><path fill="#225546" d="M5 56L48 18H100L144 56H84L48 26L12 56Z"/>
+<path fill="#a2cdb3" d="M37 96V63H58V96Z"/><path fill="#ffefbd" d="M98 65H121V81H98Z M41 42H54V52H41Z"/>
+<path d="M110 65V81M98 73H121M0 96H170M148 96V68"/><ellipse cx="148" cy="63" rx="14" ry="24" fill="#518b6e"/>
+</svg></div>
+<label>Listing<select id="listingSelect"></select></label>
+<div class="pair"><label>Buyer<select id="customer"></select></label><label>Realtor<select id="agent"></select></label></div>
+<div class="pair"><label>Date in Toronto<input id="day" type="date" value="2026-12-29" required></label><label>Start time<select id="slot"></select></label></div>
+<button class="primary" type="submit">Create mock request</button>
+<p class="muted" style="margin-top:12px">To revise an open request, change the date or time here and use its counteroffer or reschedule button.</p>
+</form>
+<section><div class="line" style="margin:0 0 12px"><h2 id="count">Requests</h2><span class="eyebrow">Core v0.1</span></div>
+<div role="status" aria-live="polite" id="note">No calls, messages or calendar writes. Reload clears this mock.</div>
+<div id="queue"></div>
+<details class="panel"><summary>Contract log · most recent first</summary><pre id="trace"></pre></details>
+</section></div>
+<footer>AVA v0.2 · Demo clock fixed at Dec 23, 2026, 4 pm Toronto. Only fictional checks are available. Core v0.1 cannot verify a real showing.</footer>
+</main>
+<iframe id="solo" title="Original standalone simulator" hidden></iframe>
+<script>
+/*ENGINE*/
+/*CONTRACT*/
+/*DESK*/
+/*UI*/
+</script></body></html>

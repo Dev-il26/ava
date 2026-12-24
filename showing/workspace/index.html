@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AVA · Showing workspace | Fictional preview</title>
+  <link rel="stylesheet" href="workspace.css">
+  <script defer src="workspace.js"></script>
+</head>
+<body>
+  <a class="skip" href="#detail">Skip to request</a>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><b>AVA.</b> Showing workspace</div>
+      <div class="safety"><strong>SIMULATION ONLY</strong> Fictional data · Customer confirmed=false</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro between">
+      <div>
+        <h1>Team queue</h1>
+        <p>Local mock · You’re Jules · Toronto time · Reload to reset</p>
+      </div>
+      <div id="totals"></div>
+    </div>
+    <div class="layout">
+      <section aria-label="Team queue" class="queue">
+        <nav id="filters" aria-label="Filter requests"></nav>
+        <ul id="rows"></ul>
+      </section>
+      <section id="detail" tabindex="-1" aria-labelledby="who">
+        <button id="back">← Team queue</button>
+        <div id="body"></div>
+        <div class="summary">
+          <div class="between">
+            <div><h3>CRM note</h3><p>Manual copy only. Nothing is sent.</p></div>
+            <button id="preview" aria-controls="draft" aria-expanded="false">Preview note</button>
+          </div>
+          <div id="draft" hidden>
+            <pre id="text"></pre>
+            <button class="primary" id="copy">Copy note</button>
+          </div>
+        </div>
+        <p id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to use this fictional, offline preview.</noscript>
+  </main>
+</body>
+</html>
