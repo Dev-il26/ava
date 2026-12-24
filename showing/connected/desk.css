@@ -1,0 +1,17 @@
+#totals { margin-bottom:1.1rem; line-height:1.8 }
+#detail,.row,#notice { overflow-wrap:anywhere }
+#detail { scroll-margin-top:.35rem }
+#session { font-weight:bold }
+#body details { margin:1rem 0; border-top:1px solid var(--line); padding-top:.35rem }
+summary { padding:.75rem 0; cursor:pointer; color:var(--teal); font-weight:bold }
+#body li { padding:.45rem .6rem; font-size:.9rem; background:#f3f6f4; border-radius:.5rem }
+#body li span { display:block; color:var(--muted) }
+#notice { padding:.5rem 0; overflow-wrap:anywhere }
+#body .kind { line-height:1.5 }
+#body .guard { padding:.85rem 0 0; font-size:.9rem; color:#754019 }
+#body .actions { margin-top:.9rem }
+#body .change del { text-decoration:none }
+#body [role=alert] { margin-top:.7rem }
+#body .readonly { font-weight:bold; padding:.5rem 0 }
+#detail:focus { outline-width:2px }
+.layout[aria-busy=true] { opacity:.72 }

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>AVA · Showing workspace | Private review</title>
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="desk.js"></script>
+</head>
+<body>
+  <a class="skip" href="#detail">Skip to request</a>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><b>AVA.</b> Showing workspace</div>
+      <div class="safety"><strong>SIMULATION ONLY</strong> Fictional data · Customer confirmed=false</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro between">
+      <div>
+        <h1>Team queue</h1>
+        <p id="session">Authenticating private session…</p>
+      </div>
+      <button id="refresh">Refresh queue</button>
+    </div>
+    <div id="totals" role="status"></div>
+    <div class="layout">
+      <section aria-label="Team queue" class="queue">
+        <nav id="filters" aria-label="Filter requests"></nav>
+        <ul id="rows"></ul>
+      </section>
+      <section id="detail" tabindex="-1" aria-labelledby="who">
+        <button id="back">← Team queue</button>
+        <div id="body"></div>
+        <div class="summary" hidden>
+          <div class="between">
+            <div><h3>CRM note</h3><p>Rechecked on copy. Clipboard changes can’t be recalled.</p></div>
+            <button id="preview" aria-controls="draft" aria-expanded="false">Preview note</button>
+          </div>
+          <div id="draft" hidden>
+            <pre id="text"></pre>
+            <button class="primary" id="copy">Copy note</button>
+          </div>
+        </div>
+        <p id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to use this private workspace.</noscript>
+  </main>
+</body>
+</html>
