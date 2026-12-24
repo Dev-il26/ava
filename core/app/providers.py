@@ -12,7 +12,7 @@ class TemplateProvider:
         text = {
             "pending_approval": "requested, awaiting approval",
             "approved": "approved, awaiting final checks",
-            "confirmed": "confirmed",
+            "confirmed": "a local simulation only, no booking was made",
             "cancelled": "cancelled",
             "declined": "declined",
         }[status]
@@ -21,6 +21,8 @@ class TemplateProvider:
 
 class ShortProvider:
     def draft(self, status, listing, local_time):
+        if status == "confirmed":
+            return "Local simulation only. No booking was made."
         return f"{listing} | {local_time} | {status.replace('_', ' ')}"
 
 
@@ -28,14 +30,3 @@ PROVIDERS: dict[str, DraftProvider] = {
     "template": TemplateProvider(),
     "short": ShortProvider(),
 }
-
-
-def available(conn, business, row):
-    # The fixture supplies blocked times. A unique DB index is the final concurrency guard.
-    config = conn.execute(
-        "SELECT provider,settings FROM integration_configs WHERE business_id=%s AND kind='calendar'",
-        (business,),
-    ).fetchone()
-    if not config or config["provider"] != "fixture":
-        return False
-    return row["starts_at"].isoformat() not in config["settings"].get("blocked_utc", [])

@@ -6,3 +6,8 @@
 !requirements.lock
 **/__pycache__/
 **/*.pyc
+
+# Keep fictional authorities and native-only checks outside the runtime image.
+tests/fixture_api.py
+tests/test_gate.py
+tests/contract_probe.py

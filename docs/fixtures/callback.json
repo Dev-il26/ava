@@ -1,0 +1,10 @@
+{
+  "kind": "callback",
+  "event_id": "callback-demo-176",
+  "call_id": "call-demo-176",
+  "source": "vapi-adapter",
+  "buyer": {
+    "full_name": "Asha Example",
+    "phone": "+19055550139"
+  }
+}

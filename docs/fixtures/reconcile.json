@@ -1,0 +1,6 @@
+{
+  "event_id": "phone-demo-event-174",
+  "source": "vapi-adapter",
+  "call_id": "phone-demo-call-174",
+  "kind": "reconcile"
+}

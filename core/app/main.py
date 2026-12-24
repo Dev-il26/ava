@@ -14,8 +14,10 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from .config import businesses
+from .contract import annotate
 from .database import session
-from .models import Decision, Intake
+from .inquiries import callback_queue, reconcile
+from .models import Amendment, Callback, Decision, Intake, Reconcile
 from .security import authorize, signed_body
 from .service import command, detail
 
@@ -30,7 +32,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="Ava Core", version="0.1.0", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Ava Core", version="0.2.0", docs_url=None, redoc_url=None, lifespan=lifespan
 )
 owner = [Depends(authorize)]
 
@@ -91,27 +93,55 @@ async def database_error(request, exc):
 
 @app.get("/healthz")
 def live():
-    return {"service": "ava-core", "version": "0.1.0", "status": "alive"}
+    return {"service": "ava-core", "version": "0.2.0", "status": "alive"}
 
 
 @app.get("/readyz")
 def ready():
     with session("harbour", readonly=True) as db:
-        row = db.execute("""SELECT EXISTS(SELECT FROM schema_migrations WHERE version=1)
+        row = db.execute("""SELECT EXISTS(SELECT FROM schema_migrations WHERE version=2)
           AND EXISTS(SELECT FROM businesses WHERE business_id='harbour')
-          AND row_security_active('appointments') AS ok""").fetchone()
+          AND row_security_active('appointments') AND row_security_active('callback_requests') AND row_security_active('confirmation_checks') AS ok""").fetchone()
         if not row["ok"]:
             raise HTTPException(503, "Schema or isolation unavailable")
     return {"service": "ava-core", "status": "ready"}
 
 
+def validated(model, raw):
+    try:
+        return model.model_validate_json(raw)
+    except ValidationError:
+        raise HTTPException(422, "Invalid signed event") from None
+
+
 @app.post("/v1/{business}/webhooks/viewing")
 def webhook(business: str, raw: bytes = Depends(signed_body)):
-    try:
-        data = Intake.model_validate_json(raw)
-    except ValidationError:
-        raise HTTPException(422, "Invalid viewing event") from None
-    return command(business, data)
+    return command(business, validated(Intake, raw))
+
+
+@app.post("/v1/{business}/webhooks/amendment")
+def correct(business: str, raw: bytes = Depends(signed_body)):
+    return command(business, validated(Amendment, raw))
+
+
+@app.post("/v1/{business}/webhooks/callback")
+def request_callback(business: str, raw: bytes = Depends(signed_body)):
+    return command(business, validated(Callback, raw))
+
+
+@app.post("/v1/{business}/webhooks/reconcile")
+def lookup(business: str, raw: bytes = Depends(signed_body)):
+    return reconcile(business, validated(Reconcile, raw))
+
+
+@app.get("/v1/{business}/callbacks", dependencies=owner)
+def callbacks(business: str):
+    return callback_queue(business)
+
+
+@app.get("/v1/{business}/callbacks/{callback_id}", dependencies=owner)
+def read_callback(business: str, callback_id: uuid.UUID):
+    return callback_queue(business, callback_id)
 
 
 @app.post("/v1/{business}/appointments/{appointment}/actions", dependencies=owner)
@@ -129,7 +159,7 @@ def queue(business: str):
     with session(business, readonly=True) as db:
         return db.execute(
             """SELECT a.id,a.listing_ref,a.status,a.starts_at,t.owner_ref,t.next_action,
-            t.due_at,t.due_at<=now() AS overdue,r.id AS approval_id FROM appointments a
+            false AS confirmed,a.revision,t.due_at,t.due_at<=now() AS overdue,r.id AS approval_id FROM appointments a
             JOIN tasks t ON (a.business_id,a.id)=(t.business_id,t.appointment_id)
             JOIN approval_requests r ON (a.business_id,a.id,a.revision)=(r.business_id,r.appointment_id,r.revision)
             WHERE a.business_id=%s AND t.status='open' ORDER BY t.due_at LIMIT 100""",
@@ -154,3 +184,7 @@ def switch_provider(business: str, provider: Literal["short", "template"]):
                            AND kind='ai' RETURNING kind,provider""",
             (provider, business),
         ).fetchone()
+
+
+# Build once after route registration. Keep the runtime and checked-in contract equal.
+app.openapi_schema = annotate(app.openapi())

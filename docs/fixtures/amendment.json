@@ -1,0 +1,19 @@
+{
+  "event_id": "phone-demo-amend-175",
+  "call_id": "phone-demo-call-174",
+  "source": "vapi-adapter",
+  "buyer": {
+    "full_name": "Asha Example",
+    "phone": "+19055550139",
+    "email": "asha@example.invalid"
+  },
+  "listing_ref": "HAM-DEMO-42-UNIT-3",
+  "agent": "realtor-demo-02",
+  "slots": [
+    "2031-02-05T13:00:00-05:00"
+  ],
+  "input_revision": 2,
+  "expected_revision": 1,
+  "appointment_id": "11111111-1111-4111-8111-111111111111",
+  "approval_id": "22222222-2222-4222-8222-222222222222"
+}

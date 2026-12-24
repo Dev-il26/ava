@@ -60,9 +60,12 @@ boot_db() {
   sql postgres <db/bootstrap.sql
 }
 start_stack() {
+  dc stop api
   boot_db
   sql ava_core <db/001.sql
-  if [[ "$1" == rebuild ]]; then dc build api; fi
+  sql ava_core <db/002.sql
+  # Never start a cached v0.1 application against the migrated database.
+  dc build api
   dc up -d --wait --wait-timeout 180 --no-deps api
   if [[ "$1" == full ]]; then
     dc up -d --wait --wait-timeout 420 --no-deps n8n
@@ -204,8 +207,8 @@ case "$action" in
       backup) snapshot;;
       demo) proof;;
       flowtest) flowtest;;
-      test) api unittest -v tests.test_api;;
-      verify) api unittest -v tests.test_api; proof;;
+      test) api unittest -v tests.test_safety;;
+      verify) api unittest -v tests.test_safety; proof;;
       inspect) [[ "$item" =~ ^[a-f0-9-]{36}$ ]] || die "Appointment UUID needed"
         dc exec -T api python -c 'import sys,json;from tests.client import get;print(json.dumps(get(sys.argv[1]),indent=2))' "$item";;
       *) die "Unknown operation" ;;

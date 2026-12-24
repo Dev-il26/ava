@@ -51,7 +51,15 @@ def http(
         return json.loads(content)
 
 
-def send(data, business="harbour", expected=200, secret=None, age=0, change=False):
+def send(
+    data,
+    business="harbour",
+    expected=200,
+    secret=None,
+    age=0,
+    change=False,
+    path="viewing",
+):
     stamp = str(int(time.time()) - age)
     key = secret or os.environ[business.upper() + "_HOOK"]
     raw = json.dumps(data, separators=(",", ":")).encode()
@@ -62,7 +70,7 @@ def send(data, business="harbour", expected=200, secret=None, age=0, change=Fals
         data = dict(data, listing_ref="tampered")
     return http(
         "POST",
-        "/webhooks/viewing",
+        "/webhooks/" + path,
         data,
         business,
         expected,

@@ -37,11 +37,29 @@ def aligned(t):
     return t.astimezone(UTC)
 
 
-class Intake(Model):
+Revision = Annotated[int, Field(strict=True, ge=1, le=2147483647)]
+
+
+class Inquiry(Model):
     event_id: Ref
     call_id: Ref
     source: Literal["fixture", "vapi-adapter", "local-adapter"]
     buyer: Buyer
+    input_revision: Revision = 1
+
+
+class Callback(Inquiry):
+    kind: Literal["callback"]
+
+
+class Reconcile(Model):
+    event_id: Ref
+    kind: Literal["reconcile"]
+    call_id: Ref
+    source: Literal["fixture", "vapi-adapter", "local-adapter"]
+
+
+class Intake(Inquiry):
     listing_ref: Ref
     agent: Ref
     slots: list[AwareDatetime] = Field(min_length=1, max_length=3)
@@ -55,10 +73,17 @@ class Intake(Model):
         return times
 
 
+class Amendment(Intake):
+    appointment_id: UUID
+    expected_revision: Revision
+    approval_id: UUID
+    input_revision: Revision
+
+
 class Decision(Model):
     event_id: Ref
     action: Literal[
-        "approve", "decline", "confirm", "cancel", "counteroffer", "escalate"
+        "approve", "decline", "confirm", "cancel", "counteroffer", "escalate", "refresh"
     ]
     approval_id: UUID
     starts_at: AwareDatetime | None = None

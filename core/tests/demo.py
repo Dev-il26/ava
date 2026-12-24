@@ -20,7 +20,6 @@ def proof(ref):
     assert [a["action"] for a in saved["history"]] == [
         "requested",
         "approve",
-        "confirm",
         "cancel",
     ]
     assert (
@@ -63,13 +62,16 @@ def run():
     log(step="guards", duplicate_ignored=True, unapproved_confirmation="blocked")
     for action, status in [
         ("approve", "approved"),
-        ("confirm", "confirmed"),
         ("cancel", "cancelled"),
     ]:
         token = unique()
         row = act(row, action, event=token)
         assert row["status"] == status
-        if action == "confirm":
+        if action == "approve":
+            assert (
+                act(row, "confirm", 409)["detail"]["code"]
+                == "provider_verification_required"
+            )
             assert act(row, action, event=token)["duplicate"]
         detail = get(ref)
         assert detail["status"] == status
@@ -84,7 +86,7 @@ def run():
         step="saved",
         appointment_id=ref,
         late_approval="blocked",
-        history_count=4,
+        history_count=3,
         checksum=proof(ref),
     )
 
@@ -95,7 +97,7 @@ if __name__ == "__main__":
             step="verified",
             appointment_id=sys.argv[2],
             status="cancelled",
-            history_count=4,
+            history_count=3,
             checksum=proof(sys.argv[2]),
         )
     else:

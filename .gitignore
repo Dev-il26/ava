@@ -60,6 +60,7 @@ wf.json
 *.dump
 *.sql
 !core/db/001.sql
+!core/db/002.sql
 !core/db/bootstrap.sql
 *.backup
 *.bak
@@ -170,3 +171,7 @@ superpass
 *.mdb
 *.bin
 *.tarball
+!docs/Ava-Core-v0.2.openapi.json
+!docs/fixtures/amendment.json
+!docs/fixtures/callback.json
+!docs/fixtures/reconcile.json

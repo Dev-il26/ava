@@ -17,6 +17,11 @@ def authorize(business: str, request: Request) -> None:
 
 
 async def signed_body(business: str, request: Request) -> bytes:
+    if any(
+        len(request.headers.getlist(h)) != 1
+        for h in ("x-ava-timestamp", "x-ava-signature")
+    ):
+        raise HTTPException(401, "One signature and timestamp required")
     if (
         request.headers.get("content-type", "").split(";")[0].strip()
         != "application/json"
