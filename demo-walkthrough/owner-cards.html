@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AVA | Five viewing requests · Simulation only</title>
+<style>
+* {box-sizing:border-box}
+html {scroll-snap-type:y proximity;background:#f6f4ec;font:16px/1.4 Arial,Helvetica,sans-serif;color:#103f35}
+body,h1,h2,p {margin:0}
+section {--accent:#196450;--line:#cbd7c9;--plate:#e2ecdd;--letter:#103f35;
+  color:var(--letter);background:#f6f4ec;min-height:100vh;min-height:100svh;
+  scroll-snap-align:start;display:grid;grid-template-rows:auto 1fr auto;
+  padding:clamp(18px,4vh,48px) clamp(20px,6vw,120px);gap:3vh}
+section:first-child,section:last-child {background:#0d3831;--accent:#b1e4c4;--letter:#f6f4ec;--line:#467166;--plate:#184b40}
+#blocked,#review {--accent:#894423;--plate:#f4e3ce;--line:#d9caba}
+header,footer,nav,.flag {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header {padding-bottom:2.5vh;border-bottom:1px solid var(--line)}
+.brand {font-weight:800;letter-spacing:.15em;font-size:clamp(20px,2.1vw,40px)}
+.flag {font:bold clamp(12px,1.13vw,19px)/1.2 Arial,sans-serif;color:var(--accent);letter-spacing:.065em}
+.flag code {color:var(--letter);font:normal 1em monospace;letter-spacing:0}
+.spread {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:5vw;align-items:center}
+.eyebrow {margin-bottom:2.7vh;letter-spacing:.15em;text-transform:uppercase;font-size:clamp(12px,1.15vw,22px);color:var(--accent);font-weight:bold}
+h1,h2 {font:normal clamp(40px,min(6vw,10vh),128px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.047em;text-wrap:balance}
+.copy {font-size:clamp(18px,min(2.07vw,3.6vh),40px);line-height:1.38;margin-top:3.2vh;max-width:38ch}
+aside {background:var(--plate);border-radius:2.6vw;padding:clamp(22px,3.2vw,70px);display:grid;justify-items:start;gap:2vh}
+svg {width:clamp(60px,min(8.6vw,14vh),140px);height:auto;fill:none;stroke:var(--accent);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2.2vh}
+aside b {font-size:clamp(17px,1.65vw,34px);color:var(--accent)}
+aside p {font-size:clamp(17px,1.6vw,32px);line-height:1.44}
+footer {border-top:1px solid var(--line);padding-top:2vh;font-size:clamp(13px,1.04vw,20px)}
+footer span {font-weight:600}
+nav {gap:12px}
+a {color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:40px;padding:.65rem 1.2rem;min-height:42px;display:inline-flex;align-items:center;font-weight:600}
+a:hover,a:focus-visible {background:var(--plate);outline:2px solid var(--accent)}
+@media (max-width:720px){
+  html {scroll-snap-type:none}
+  section {padding:20px;gap:24px}
+  header,.flag,footer {gap:10px}
+  .flag {font-size:12px;flex-wrap:wrap}
+  .spread {grid-template-columns:1fr;gap:24px}
+  .eyebrow {margin-bottom:14px}
+  h1,h2 {font-size:clamp(38px,10.5vw,58px)}
+  .copy {margin-top:18px;font-size:19px}
+  aside {gap:10px;border-radius:18px;padding:20px}
+  svg {width:52px;margin-bottom:4px}
+  footer {font-size:13px}
+  nav {width:100%}
+}
+@media (max-width:360px) {
+  section {padding:15px;gap:16px}
+  .copy {font-size:18px}
+  aside {padding:16px}
+}
+@page {size:landscape;margin:0}
+@media print {
+  * {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  section {height:100vh;min-height:0;break-after:page;padding:4vh 6vw}
+  section:last-child {break-after:auto}
+  nav {display:none}
+}
+</style>
+</head>
+<body>
+<section id="start" aria-labelledby="title">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">Showing desk · Owner walkthrough</p>
+<h1 id="title">“Can I see the home tomorrow?”</h1>
+<p class="copy">Five fictional requests. What can your team promise a buyer at each step?</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M7 38 40 10l33 28M15 32v36h50V32M32 68V45h16v23M7 68h66"/></svg>
+<b>What to watch for</b>
+<p>Who needs to decide? What still needs checking? What should the buyer hear?</p>
+</aside></div>
+<footer><span>Illustration 1 of 6 · No calls, messages or bookings</span><nav><a href="#blocked">Next →</a></nav></footer></section>
+
+<section id="blocked" aria-labelledby="b">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">01 / Missing permission</p>
+<h2 id="b">The owner says yes. Can the buyer go?</h2>
+<p class="copy">The team still needs to check the realtor’s schedule, travel time and permission to enter the home.</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="16" width="60" height="52" rx="8"/><path d="M10 31h60M25 10v13M55 10v13M34 43v13M46 43v13"/></svg>
+<b>Hold the visit</b>
+<p>“We have your request. Please wait for the realtor to confirm before making the trip.”</p>
+</aside></div>
+<footer><span>Illustration 2 of 6 · No calls, messages or bookings</span><nav><a href="#start">← Back</a><a href="#changed">Next →</a></nav></footer></section>
+
+<section id="changed" aria-labelledby="c">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">02 / A late correction</p>
+<h2 id="c">One request. A fresh decision.</h2>
+<p class="copy">When the buyer corrects a detail, the earlier approval stops counting. The realtor reviews the updated request.</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M44 13H17a6 6 0 0 0-6 6v44a6 6 0 0 0 6 6h44a6 6 0 0 0 6-6V41M24 27h13M24 39h7M32 57l4-13 28-28a6 6 0 1 1 9 9L45 53ZM56 24l9 9"/></svg>
+<b>Why start the checks again?</b>
+<p>Permission for the original visit may no longer fit the buyer’s plans.</p>
+</aside></div>
+<footer><span>Illustration 3 of 6 · No calls, messages or bookings</span><nav><a href="#blocked">← Back</a><a href="#review">Next →</a></nav></footer></section>
+
+<section id="review" aria-labelledby="d">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">03 / Manual review</p>
+<h2 id="d">What did the buyer mean?</h2>
+<p class="copy">A request can be unclear, conflict with another edit or arrive after a decision. Someone on the team needs to resolve it.</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 12h44a9 9 0 0 1 9 9v30a9 9 0 0 1-9 9H37L21 72V60h-3a9 9 0 0 1-9-9V21a9 9 0 0 1 9-9ZM31 30a9 8 0 1 1 12 8q-3 1-3 5M40 50v.5"/></svg>
+<b>Ask before acting</b>
+<p>Read back the latest details. Check what the buyer wants before making another change.</p>
+</aside></div>
+<footer><span>Illustration 4 of 6 · No calls, messages or bookings</span><nav><a href="#changed">← Back</a><a href="#callback">Next →</a></nav></footer></section>
+
+<section id="callback" aria-labelledby="e">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">04 / Callback only</p>
+<h2 id="e">“Could someone call me back?”</h2>
+<p class="copy">The office has a follow-up to review. The buyer hasn’t requested a viewing, so this request takes no showing slot.</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M15 10h11l8 18-9 8a56 56 0 0 0 19 19l8-9 18 8v11q0 6-7 6C39 70 10 42 9 17q0-7 6-7ZM48 14h21v21M69 14 46 37"/></svg>
+<b>Waiting for a person</b>
+<p>The request stays on the follow-up list. Nobody has called the buyer yet.</p>
+</aside></div>
+<footer><span>Illustration 5 of 6 · No calls, messages or bookings</span><nav><a href="#review">← Back</a><a href="#practice">Next →</a></nav></footer></section>
+
+<section id="practice" aria-labelledby="f">
+<header><span class="brand">AVA.</span><div class="flag">SIMULATION ONLY <code>Customer confirmed=false</code></div></header>
+<div class="spread">
+<div><p class="eyebrow">05 / A practice visit</p>
+<h2 id="f">Both checks pass. Then plans change.</h2>
+<p class="copy">In this rehearsal, both fictional sources agree on the visit. The buyer changes their mind and the team closes the request.</p></div>
+<aside>
+<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="30"/><path d="M40 20v20l12 9M18 62 62 18"/></svg>
+<b>Closed in the demo</b>
+<p>No real appointment was made. No calendar event or cancellation message went out.</p>
+</aside></div>
+<footer><span>Illustration 6 of 6 · No calls, messages or bookings</span><nav><a href="#callback">← Back</a><a href="#start">Start over ↑</a></nav></footer></section>
+</body></html>
