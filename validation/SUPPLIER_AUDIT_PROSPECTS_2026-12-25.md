@@ -1,0 +1,27 @@
+# Supplier-credit discrepancy service | qualification shortlist (secondary option)
+25 Dec 2026 • no-contact research only. Dev chose to continue AVA; this is preserved as an alternative revenue experiment, not a direction to stop AVA. Each fit is an inference from public operations, not a claim about errors, financial condition, or willingness to pay. All statuses are **uncontacted / unqualified for demand**.
+
+| Priority | Organization / area | Public operating evidence and reason to investigate | Buyer role hypothesis |
+|---|---|---|---|
+| A1 | [Golden Horseshoe Wholesale](https://ghwholesale.ca/about/), Burlington | 3,500 sq ft facility including 800+ sq ft cold storage; distributes multiple branded ice cream and frozen products. Check whether credit follow-up or invoice prices are hard to match. | Owner/operations/AP |
+| A2 | [The Packing House](https://packinghouseinc.com/), Hamilton | Family-owned, 5,000 sq ft local meat processing business sourcing Ontario farms. Potential variable weights/price and receipt matching, not quantified. | Owner/purchasing/admin |
+| A3 | [Mercury Foodservice](https://www.mwfoods.ca/about), Hamilton | Independent distributor, weekly standing orders; [vendor list](https://www.mwfoods.ca/vendors) says 32+ suppliers and wide assortment. Potential multi-vendor credit/price complexity. | Controller/AP/purchasing |
+| A4 | [Latcham PML Foods](https://latcham.ca/), St Catharines | Family owned, grocery/dairy/meat deliveries and marine supply; advertises 12 refrigerated vehicles and over 1,000 accounts. | Owner/controller/AP |
+| A5 | [Traynor's Bakery Wholesale](https://business.hamiltonchamber.ca/member-directory/Details/traynors-bakery-wholesale-ltd-5156655), Hamilton | Chamber listing identifies large dry/frozen bakery distributor; [company catalog](https://traynors.ca/wp-content/uploads/2024/09/TRAYNORS-CATALOG-.pdf) supports item/pack variety. Company homepage not directly reachable from research tool; verify operating and scope before any meeting. | Purchasing/AP/controller |
+| A6 | [Niagara Food Company](https://niagarafoodco.ca/pages/wholesale), St Catharines | Local fresh-to-order wholesale bakery/kitchen serving shops, hotels, caterers. Smaller scale and recurring invoice counts unknown. | Owner/office |
+| B1 | [Big Red Food Service](https://bigredfoodservice.ca/about/), Thorold | 30,000 sq ft food processing/distribution site, wide range, buying group and refrigerated fleet. Larger candidate may already have adequate ERP or established controls. | Controller/AP |
+| B2 | [Lococo's Wholesale](https://www.lococowholesale.com/), Hamilton/Niagara | Multi-channel wholesale, family business and cross-border supplier sourcing/price variability. Possible higher control maturity; check employment conflict. | Controller/AP/produce buyer |
+| B3 | [Denninger's](https://denningers.com/pages/wholesale), Hamilton | 60,000 sq ft manufacturing, hundreds of processed and prepared products, custom/private label wholesale. Higher procurement maturity may reduce fit. | Finance/AP |
+| B4 | [British Grocer](https://www.britishgrocer.ca/retail-locations), Oakville/Burlington | Two retail locations, over 1,000 imported items and manufacturing facility. Potential procurement/pack sizes/import variables. | Owner/purchasing/AP |
+
+**Excluded:** Niagara Fresh Market's public homepage announces permanent closure and remaining-inventory sale; older wholesale page is stale. Roseland Produce joined Flanagan in 2004, not preferred as independent prospect. Verified on [Niagara Fresh homepage](https://niagarafresh.ca/) and [Flanagan affiliates](https://www.flanagan.ca/affiliates). No prospect contact.
+
+## Outreach preparation, not permission
+Prefer independent warm referrals where Dev has no employer conflict, e.g. trusted accountants/bookkeepers who know owners with receipt/credit discrepancies; [DJB](https://djb.com/) is a possible referral channel, no relationship established. [Hamilton Chamber calendar](https://business.hamiltonchamber.ca/chambercalendar) has networking events; check fees/access first and do not register or pay without authority. A published address is not blanket CASL consent. Never use Warner’s Farm contacts, customer or supplier relationships, files or credentials without separate authority. No message or call to any listed business unless specifically authorized.
+
+3 neutral discovery questions:
+1. What evidence do you compare with a supplier invoice before approval, and who owns exceptions?
+2. How many invoices per month, what was the last actual discrepancy, how much time did it take to resolve?
+3. What happens when a credit is promised, and how do you check that it arrives? What already works in Dext, QuickBooks or your existing process?
+
+First proposed fixed-scope service: C$100 up to 25 invoices from one supplier; match agreed price, PO, receiving/return evidence, credits and statement; return source-referenced exception report and neutral draft queries for client review. No payment authority, no guarantee of recovery. Preflight evidence and written authorization + secure processing/retention first. [Fictional sample](https://github.com/Dev-il26/ava/blob/db2e1dce85a372f7822e20357eb7ad27e295fc64/validation/SUPPLIER_AUDIT_SAMPLE_REPORT.md). No actual client data, willingness or revenue. No new software; 10 qualified conversations, two actual paying customers/30 days before scaling. C$0.
