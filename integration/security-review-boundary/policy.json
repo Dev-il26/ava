@@ -1,0 +1,104 @@
+{
+  "profile": "AVA-SEC-02A/restricted-review/1-proposed",
+  "base": "871624e1b51e6f9a826617fdcf85503dd762a7d4",
+  "default": "deny",
+  "all_operations": ["authenticated", "current_principal", "same_tenant", "explicit_operation_grant", "in_scope"],
+  "semantics": "All required facts must be true at use, derived by the trusted service. Evaluate one role and one operation at a time. No role inheritance. Filter each row before projection, pagination, status filters, totals or aggregation. Unknowns deny. Deny forbidden fields independently of route access.",
+  "routes": {
+    "GET /reviews": ["list"],
+    "GET /reviews/{review_id}": ["detail", "contact", "current"],
+    "GET /reviews/{review_id}/audit": ["audit"],
+    "GET /review-metrics": ["metrics"],
+    "POST /reviews/{review_id}/actions": ["assign", "reassign", "resolve", "reopen"],
+    "GET /reviews/{review_id}/integrity": ["integrity"],
+    "POST /reviews/{review_id}/integrity/clear": ["retain_original"],
+    "POST /reviews/{review_id}/transfer": ["preview", "copy_check"],
+    "POST /webhooks/review": ["exception"],
+    "POST /webhooks/review-conflict": ["notice"],
+    "POST /webhooks/viewing": ["viewing"],
+    "POST /webhooks/amendment": ["amendment"],
+    "POST /webhooks/callback": ["callback"],
+    "POST /webhooks/reconcile": ["reconcile"],
+    "GET /callbacks": ["legacy_list"],
+    "GET /callbacks/{callback_id}": ["legacy_detail"],
+    "GET /appointments/{appointment}": ["legacy_detail"],
+    "POST /appointments/{appointment}/actions": ["legacy_change"],
+    "GET /queue": ["legacy_list"],
+    "GET /integrations": ["config_read"],
+    "PUT /integrations/ai/{provider}": ["config_write"]
+  },
+  "prefix": "/v1/{business}",
+  "non_record_routes": ["GET /healthz", "GET /readyz", "GET /openapi.json", "HEAD /openapi.json"],
+  "proposal_only": ["revoke", "assign_integrity"],
+  "roles": {
+    "triage": {
+      "list": ["unassigned", "open"]
+    },
+    "reviewer": {
+      "list": ["active_assignment", "open", "clear"],
+      "detail": ["active_assignment", "open", "clear"],
+      "contact": ["active_assignment", "open", "clear", "necessary"],
+      "current": ["active_assignment", "open", "clear", "verified_current"],
+      "resolve": ["active_assignment", "open", "clear", "fresh_revision"],
+      "audit": ["active_assignment", "open", "clear", "redacted"],
+      "metrics": ["active_assignment", "open", "clear", "scoped_counts"],
+      "preview": ["active_assignment", "open", "clear", "fresh_revision", "verified_current", "viewing"],
+      "copy_check": ["active_assignment", "open", "clear", "fresh_revision", "verified_current", "viewing", "same_preview"]
+    },
+    "dispatcher": {
+      "list": ["routing_scope"],
+      "assign": ["routing_scope", "open", "clear", "unassigned", "fresh_revision", "eligible_other"],
+      "reassign": ["routing_scope", "open", "clear", "assigned", "fresh_revision", "eligible_other"],
+      "revoke": ["routing_scope", "assigned", "fresh_revision"],
+      "reopen": ["routing_scope", "clear", "resolved_nonterminal", "fresh_revision"],
+      "assign_integrity": ["routing_scope", "held", "fresh_revision", "eligible_other", "independent"]
+    },
+    "observer": {},
+    "adjudicator": {
+      "integrity": ["held", "integrity_assignment", "independent"],
+      "retain_original": ["held", "integrity_assignment", "independent", "fresh_revision", "fresh_generation"]
+    },
+    "owner": {"config_read": [], "config_write": []},
+    "review_hook": {
+      "exception": ["source_bound", "signed", "voice"],
+      "notice": ["source_bound", "signed", "voice", "own_receipt"]
+    },
+    "intake_hook": {
+      "viewing": ["source_bound", "signed"],
+      "callback": ["source_bound", "signed"],
+      "amendment": ["source_bound", "signed", "own_receipt", "fresh_revision"],
+      "reconcile": ["source_bound", "signed", "own_receipt"]
+    }
+  },
+  "field_caps": {
+    "triage.list": ["opaque_ref", "category", "age_bucket", "held"],
+    "dispatcher.list": ["opaque_ref", "category", "age_bucket", "held", "routing_state", "scoped_assignee_alias", "revision"],
+    "held_non_adjudicator": ["opaque_ref", "category", "age_bucket", "held"],
+    "reviewer.list": ["opaque_ref", "category", "age_bucket", "status", "revision"],
+    "reviewer.detail": ["opaque_ref", "category", "status", "revision", "sanitized_reason", "checks_needed"],
+    "reviewer.contact": ["necessary_name", "necessary_contact_channel"],
+    "reviewer.current": ["property", "unit_or_unknown", "starts_at", "appointment_revision"],
+    "reviewer.preview_and_copy": ["property", "unit_or_unknown", "starts_at", "appointment_revision", "simulation_only", "confirmed_false"],
+    "reviewer.audit": ["scoped_actor_alias", "action", "revision", "status", "time"],
+    "reviewer.metrics": ["counts_of_visible_rows_only"],
+    "adjudicator.integrity": ["opaque_ref", "held", "reason_code", "raised_at", "revision", "generation"],
+    "hook_receipt": ["own_event_ref", "opaque_receipt_ref", "revision_if_needed", "duplicate", "accepted_or_conflict", "confirmed_false"],
+    "owner.config": ["kind", "provider"]
+  },
+  "constraints": {
+    "private": "No raw disputed fields to anyone through review, including audit, errors and adjudication. No source payload, internal links, tags, keys or contact in routing, logs or counts. Opaque references never confer permission. Unauthorized object lookup and absence must be indistinguishable.",
+    "assignment": "Only an explicitly granted dispatcher may route to a different eligible named reviewer within scope. No self-assignment or self-grant. Assignment, reassignment, revocation, resolution, hold, reopen and disposition serialize with actions using current revision. Atomically update grants, advance revision and assignment epoch, invalidate drafts and record redacted actor, target, change, time and revision. Reopen unassigned. One winner per revision. No new access for former assignees.",
+    "freshness": "Check current principal, tenant, per-operation and per-record grants at each read and at action commit. Serialize revoke against use. Deny on uncertainty. A role key alone is insufficient. Resolve never books or authorizes a showing.",
+    "hold": "Override every ordinary projection with the held cap or deny. Only scoped routing or triage may see that cap. Revoke remains possible. No ordinary decision, contact, transfer or approval. Separate case-assigned adjudicator may retain original once with current generation and revision. Never self-clear, approve or restore previous grants.",
+    "copy": "Require preview permission again at copy_check. Bind tag to actor, tenant, review, assignment epoch, grant version, exact text and projection, review and appointment revisions, hold generation and expiry. Recheck immediately before use. Fail closed and discard on change. Previously copied information cannot be recalled.",
+    "legacy": "Disable all legacy record reads and actions unless separately mapped to the same restricted checks. Owner configuration confers no record access. No raw counts via filters, history, pagination or fallback.",
+    "intake": "Bind each signed credential to tenant, permitted source and operation. Recheck exact delivery binding on retries. Minimal server receipts only. Never grant review access from a receipt."
+  },
+  "unsupported": {
+    "1": ["triage_role_and_bucketed_projection"],
+    "3": ["separate_scoped_audit_and_aggregate_grants"],
+    "4": ["dispatcher_with_named_target_grants"],
+    "6": ["atomic_explicit_revoke_and_live_grant_version", "preview_expiry_and_assignment_epoch"],
+    "8": ["per_case_adjudicator_assignment", "per_source_general_intake_credentials"]
+  }
+}
