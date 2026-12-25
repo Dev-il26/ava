@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';base-uri 'none';form-action 'none'">
+<title>AVA · Showing desk | Offline simulation</title>
+<style>
+* { box-sizing:border-box }
+:root {
+  --deep:#103e35; --teal:#11634f; --soft:#e1f1e8; --line:#d6e1db;
+  --muted:#506660; --amber:#844012; --sand:#fff0d7;
+  color:#173e36; background:#f4f6f1; font:16px/1.45 Arial,Helvetica,sans-serif;
+}
+body,h1,h2,h3,p,ul,dl,dd { margin:0 }
+.wrap { width:min(1150px,92%); margin:auto }
+header { background:var(--deep); color:white }
+.bar,.between,.actions,nav,.chips { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem }
+.bar,.between { justify-content:space-between }
+.bar { padding:1.1rem 0 }
+.brand { display:flex; align-items:center; gap:1rem; font-weight:bold }
+.brand b { letter-spacing:.12em; font-size:1.45rem }
+.safety { font-size:.87rem; line-height:1.8 }
+.safety strong { color:#ffdc9b; letter-spacing:.06em; margin-right:.65rem }
+.intro { padding:1.7rem 0 1.2rem }
+h1,h2 { font-family:Georgia,serif; font-weight:normal; letter-spacing:-.035em; line-height:1.16 }
+h1 { font-size:2.4rem }
+h2 { font-size:2rem; margin:.65rem 0 .25rem }
+h3 { font-size:1rem }
+p,#totals { font-size:.92rem; color:var(--muted) }
+.intro p { margin-top:.35rem }
+#totals { font-weight:bold }
+button,.skip { color:var(--teal); background:white; border:1px solid #a7beb3; border-radius:9px; padding:.62rem .95rem; font:600 .92rem/1.3 Arial,sans-serif; cursor:pointer; min-height:44px }
+button:hover { background:#eef6f1; border-color:var(--teal) }
+.primary,button[aria-pressed=true] { color:white; background:var(--teal); border-color:var(--teal) }
+.primary:hover,button[aria-pressed=true]:hover { background:var(--deep) }
+button:disabled { cursor:wait; opacity:.7 }
+:focus-visible,#detail:focus { outline:3px solid #286eda; outline-offset:3px }
+.skip { position:fixed; top:-6rem; left:1rem }
+.skip:focus { top:1rem }
+ul { padding:0; list-style:none; display:grid; gap:.55rem }
+.row,#detail { width:100%; background:white; border:1px solid var(--line); border-radius:15px }
+.row { padding:.9rem 1rem; text-align:left; font-weight:normal; display:grid; gap:.4rem; color:var(--deep) }
+.row:hover { background:#f9fcfa }
+.row[aria-current=true] { background:#edf7ef; border-color:var(--teal); box-shadow:inset 4px 0 var(--teal) }
+.row b { font-size:1.04rem }
+
+body{padding-bottom:2rem}
+.wrap{width:min(1110px,92%)}
+.safety strong{font-weight:800;letter-spacing:.1em;font-size:.84rem}
+.intro{padding:1.5rem 0 1.2rem}
+.intro p{max-width:58ch}
+.layout{display:grid;grid-template-columns:minmax(285px,32%) minmax(0,1fr);gap:1.4rem;align-items:start}
+nav{display:block;min-width:0}
+.row{grid-template-columns:2rem 1fr;align-items:center;gap:.7rem;padding:.85rem 1rem;border-radius:12px}
+.row strong{font:1.2rem Georgia;color:#61786e}
+.row small{display:block;line-height:1.4;margin-top:.26rem;color:var(--muted)}
+.row b{font-size:1rem}
+.row[aria-current=true] strong{color:var(--teal)}
+#detail{min-width:0;padding:clamp(18px,2.2vw,32px);box-shadow:0 6px 25px #103e3507;scroll-margin-top:10px}
+#detail:focus{outline:none}
+.kicker,.tag{font-size:.76rem;line-height:1.4;font-weight:bold;letter-spacing:.09em;text-transform:uppercase}
+.tag{background:var(--sand);color:var(--amber);padding:.38rem .65rem;border-radius:7px;text-transform:none;letter-spacing:.01em;font-size:.86rem}
+h2{font-size:clamp(1.8rem,3.1vw,2.55rem);margin:1.2rem 0 .5rem;text-wrap:balance}
+.lead{font-size:1rem;line-height:1.5;max-width:58ch}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:1.3rem 0}
+.slot{padding:1rem;background:var(--soft);border:1px solid #b7d7c4;border-radius:12px}
+.slot b{display:block;font-size:1.4rem;margin:.6rem 0 .15rem}
+.slot p{font-size:.94rem;color:inherit}
+.slot small{display:block;margin-top:.8rem;font-size:.79rem;letter-spacing:.04em;overflow-wrap:anywhere}
+.old{background:#f6f4ee;color:#665345;border-color:#e5ddce}
+.old .kicker{color:#86431c}
+.single{grid-template-columns:1fr}
+.box{border-left:4px solid #a05224;padding:.8rem 1rem;background:#fff5e7;border-radius:0 9px 9px 0;margin:1rem 0}
+.box p{margin-top:.3rem;color:#623a24}
+.hold{color:#862d21;background:#ffebe2;border-color:#a43724}
+.adjudicator{color:#413369;background:#f1edff;border-color:#634da0}
+.adjudicator p{color:inherit}
+.actions{margin:1.15rem 0 .9rem}
+button:disabled{cursor:not-allowed;opacity:1;background:#edf0ec;color:#58625e;border-color:#d6ded7}
+button.link{background:transparent;border:none;text-decoration:underline;text-underline-offset:3px;padding:.4rem}
+#status{border-top:1px solid var(--line);padding-top:.9rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+#status b{color:var(--deep)}
+#status b:before{content:"";display:inline-block;width:8px;height:8px;margin-right:.4rem;border-radius:50%;background:#b86522}
+#note{margin:.8rem 0;padding:1rem;border-radius:10px;background:#f4f7f4}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .91rem/1.6 ui-monospace,monospace;margin:0 0 .55rem}
+details{margin:1rem 0;color:var(--muted);font-size:.93rem}
+summary{padding:.75rem 0;cursor:pointer;font-weight:bold;color:var(--teal)}
+li{line-height:1.45}
+footer{font-size:.84rem;color:var(--muted);border-top:1px solid var(--line);padding-top:1rem}
+#back{display:none}
+@media(max-width:760px){
+ .bar{gap:.45rem;padding:.9rem 0}.safety{font-size:.82rem}.safety strong{display:block}.intro{padding:1rem 0}
+ .layout{display:block}h1{font-size:2rem}.brand{font-size:.94rem}
+ ul{grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:1rem}
+ .row{grid-template-columns:1fr;padding:.75rem;min-height:100%;gap:.2rem}
+ .row strong{font: bold .74rem Arial}.row b{font-size:.9rem}.row small{font-size:.78rem}
+ #back{display:block}.actions button{flex:1 1 10rem}.compare{grid-template-columns:1fr;gap:.5rem}
+ .slot{padding:.8rem}.slot b{margin:.2rem 0;font-size:1.17rem}.slot small{margin-top:.3rem}
+ #detail{padding:1rem}h2{margin-top:.75rem}.tag{font-size:.8rem}.intro p{font-size:.86rem}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><b>AVA.</b> Showing desk</div>
+<div class="safety"><strong>OFFLINE SIMULATION</strong> Fictional inquiries · Customer confirmed=false</div>
+</div></header>
+<main class="wrap">
+<div class="intro between"><div><h1>Can the buyer leave home?</h1>
+<p>Choose an inquiry. Try a review, then see what still needs checking.</p></div>
+<button id="reset">Reset all</button></div>
+<div class="layout">
+<nav aria-label="Fictional inquiries"><ul id="queue"></ul></nav>
+<section id="detail" tabindex="-1" aria-labelledby="title">
+<button id="back" class="link">← Inquiries</button>
+<div id="story"></div>
+<div id="status"><b>No visit confirmed</b><span>Nothing sent, booked or copied.</span></div>
+</section></div>
+<details id="guide"><summary>Try a six-case comparison</summary>
+<p>Use fictional notes only. Complete each task once by hand and once with this file. Alternate which method goes first. Use the same source facts and the same blank paper template for both attempts.</p>
+<ol><li>Record the current property, unit and Toronto time. Mark the old details superseded.</li>
+<li>Identify the conflict and record who must decide. Stop before releasing the hold.</li>
+<li>Record a parking callback without scheduling a tour.</li>
+<li>List the missing checks and tell the buyer to wait.</li>
+<li>Record the unmapped property and mark its unit unknown.</li>
+<li>Identify the cancelled request and keep it closed.</li></ol>
+<p>Start before opening each inquiry. Stop after checking the final written answer. Include all reading, navigation, retyping, corrections and verification. Record time and errors separately. A wrong home, old time, unauthorized transfer or promised booking is a failure. No timing is collected here.</p>
+</details>
+<footer>AVA v0.3.1 · Offline walkthrough only. The connected app is separate. This demo cannot verify security or business results. Reloading clears all changes.</footer>
+<noscript>Enable JavaScript in a browser to use this offline walkthrough.</noscript>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cases=[
+ ['Late correction','review'],['Conflicting details','held'],['Parking question','callback'],
+ ['Missing checks','missing'],['Unknown unit','unknown'],['Cancelled visit','closed']
+];
+const labels={review:'Needs your review',held:'Conflict · on hold',escalated:'Adjudication required',
+ cleared:'Source refresh required',pending:'Reviewed · booking pending',callback:'Callback requested',
+ handled:'Callback resolved',missing:'Verification required',wait:'Verification required',
+ unknown:'Needs clarification',clarify:'Waiting for details',closed:'Cancelled'};
+let states,index,preview;
+const btn=(id,title,cls='',locked=false)=>'<button id="'+id+'" class="'+cls+'" '+(locked?'disabled':'')+'>'+title+'</button>';
+const box=(name,text,cls='')=>'<div class="box '+cls+'"><h3>'+name+'</h3><p>'+text+'</p></div>';
+const slot=(tag,unit,time,ref,old=false)=>'<div class="slot '+(old?'old':'')+'"><div class="kicker">'+tag+'</div><b>'+unit+'</b><p>'+time+'</p><small>'+ref+'</small></div>';
+const current=['Unit 4','Wed, Feb 4, 2032 · 10:30 am','DEMO-UNIT-4'];
+const prior=['Unit 3','Tue, Feb 3, 2032 · 2:00 pm','DEMO-UNIT-3'];
+const unknown=['Unit unavailable','Tue, Feb 3, 2032 · 2:00 pm','UNMAPPED-UNIT-99'];
+const original=['Unit unavailable','Tue, Feb 3, 2032 · 2:00 pm','DEMO-HOLD'];
+function render(){
+ const state=states[index],s=state.step;
+ $('queue').innerHTML=cases.map(([name],i)=>'<li><button class="row" data-case="'+i+'" aria-current="'+(i===index)+'"><strong>0'+(i+1)+'</strong><span><b>'+name+'</b><small>'+labels[states[i].step]+'</small></span></button></li>').join('');
+ let title,lead,content='',buttons='',note='';
+ const blocked=btn('approval','Approval locked','',true)+btn('transfer','Transfer locked','',true);
+ if(s==='held'||s==='escalated'||s==='cleared'){
+   title=s==='cleared'?'Hold cleared. Review still needed.':'Conflicting information · review required';
+   lead='Two versions of the same request arrived. The original stays on file. The conflicting details are withheld.';
+   if(s==='held'){
+     content=box('Stop the transfer','Review and approval are blocked. Any open transfer preview has been cleared. A separate adjudicator must decide what to keep.','hold');
+     buttons=btn('escalate','Escalate for review','primary')+blocked;
+   }else if(s==='escalated'){
+     content=box('Simulated adjudicator · separate role','For this exercise, retain the original request. This clears the conflict only. It grants no approval.','adjudicator');
+     buttons=btn('retain','Retain original & clear hold','primary')+btn('stay','Keep on hold')+blocked;
+   }else{
+     content=box('Back at the reviewer desk','The old approval cannot carry over. Simulate a separate source refresh, then review the request again.');
+     buttons=btn('refresh','Simulate source refresh','primary')+blocked;
+   }
+ }else if(s==='review'||s==='pending'||s==='unknown'||s==='clarify'){
+   const unmapped=index===4,changed=index===0&&!state.refreshed;
+   const facts=unmapped?unknown:index===0?current:original;
+   title=unmapped?'Which unit did they mean?':changed?'“Sorry, I meant Unit 4.”':'The original request is back.';
+   lead=unmapped?'The listing reference ends in 99. No verified unit was supplied.':changed?'The buyer changed the home and the time. The earlier review no longer applies.':'The source was refreshed separately. Make a new decision before taking any next step.';
+   content='<div class="compare '+(!changed?'single':'')+'">'+slot('Current · Toronto time',...facts)+(changed?slot('SUPERSEDED · Do not use',...prior,true):'')+'</div>';
+   if(unmapped){
+     content+=box(s==='clarify'?'Clarification flagged':'Leave the unit blank',s==='clarify'?'The team still needs the unit. Nobody was contacted.':'Flag this for a person. Never infer the unit from a reference.');
+     if(s==='unknown')buttons=btn('clarify','Flag for clarification','primary');
+   }else if(s==='review'){
+     buttons=btn('review','Mark reviewed','primary');
+   }else{
+     content+=box('Reviewed · booking pending','Ask the buyer to wait. Review alone gives no permission to enter. Calendar, travel and listing checks are still required.');
+     if(state.checked)content+=box('Verification required','Calendar and travel are unchecked. Listing permission is missing. No provider was contacted.');
+     buttons=btn('checks',state.checked?'Hide missing checks':'Check what’s missing','primary');
+   }
+   buttons+=btn('transfer',preview?'Clear preview':'Preview transfer');
+   if(index===0)buttons+=btn('conflict','Simulate conflict','link');
+   if(preview)note='<div id="note"><pre>OFFLINE SIMULATION · Customer confirmed=false\nCURRENT REQUEST\n'+facts[2]+' · '+facts[0]+'\n'+facts[1]+' · America/Toronto\n\n'+(changed?'SUPERSEDED · DO NOT USE\n'+prior[2]+' · '+prior[0]+'\n'+prior[1]+' · America/Toronto':'Prior details unavailable')+'</pre><p>On-screen preview only. No clipboard or CRM access.</p></div>';
+ }else if(s==='callback'||s==='handled'){
+   title='“Is there parking?”';
+   lead='The caller asked for a callback about parking. They never requested a showing.';
+   content=box(s==='handled'?'Follow-up marked handled':'Callback requested',s==='handled'?'This fictional task is closed. No call was made and no visit was created.':'Imagine a teammate has answered the question. Close only the callback task.');
+   buttons=s==='handled'?btn('reopen','Reopen callback'):btn('handled','Mark callback handled','primary');
+ }else if(s==='closed'){
+   title='The buyer cancelled.';
+   lead='This request is closed. A future visit would need a new request.';
+   content=box('Keep it closed','An earlier review cannot revive a cancelled visit.');
+   buttons=blocked;
+ }else{
+   title='“Can I head over now?”';
+   lead='The agent reviewed the request. The buyer still needs to wait.';
+   content=s==='wait'?box('Verification required','Calendar availability is unverified. Travel time is unchecked. Listing-side permission is missing. No provider was contacted.','hold'):box('Review recorded','Check what is missing before anyone makes the trip.');
+   buttons=(s==='missing'?btn('check','Show missing checks','primary'):btn('reviewAgain','Review checks again'))+btn('approval','Booking blocked','',true);
+ }
+ $('story').innerHTML='<div class="between"><span class="kicker">0'+(index+1)+' / 06 · '+cases[index][0]+'</span><span class="tag">'+labels[s]+'</span></div><h2 id="title">'+title+'</h2><p class="lead">'+lead+'</p>'+content+'<div class="actions">'+buttons+'</div>'+note;
+}
+function reset(){
+ states=cases.map(c=>({step:c[1],refreshed:false}));
+ index=0;preview=false;$('guide').open=false;render();
+}
+function focusCase(){
+ $('detail').focus({preventScroll:true});
+ if(innerWidth<=760)$('detail').scrollIntoView({block:'start'});
+}
+$('queue').onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ index=Number(b.dataset.case);preview=false;render();focusCase();
+};
+$('story').onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ const a=b.id,item=states[index];
+ if(a==='transfer'){preview=!preview;}
+ else if(a==='checks'){item.checked=!item.checked;preview=false;}
+ else{
+   const step={review:'pending',conflict:'held',escalate:'escalated',stay:'held',retain:'cleared',refresh:'review',
+     handled:'handled',reopen:'callback',check:'wait',reviewAgain:'missing',clarify:'clarify'}[a];
+   if(!step)return;
+   if(a==='refresh'){item.refreshed=true;item.checked=false;}
+   item.step=step;preview=false;
+ }
+ render();
+ if(preview){$('transfer').focus({preventScroll:true});$('note').scrollIntoView({block:'nearest'});}
+ else focusCase();
+};
+$('back').onclick=()=>{$('queue').querySelector('[aria-current=true]').focus();$('queue').scrollIntoView({block:'start'});};
+$('reset').onclick=()=>{reset();window.scrollTo(0,0);};
+reset();
+</script></body></html>
+
