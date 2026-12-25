@@ -1,0 +1,80 @@
+{
+  "base": "d4e10279ff9e12ef240382a39716cac4c5f3c471",
+  "policy_sha256": "d7054e0905931aabe88179feaf8e78657746ad29e70e1d970bd097bffcd351a5",
+  "profile": "synthetic-02b",
+  "enabled": {
+    "GET /restricted/reviews": [
+      "reviewer",
+      "triage",
+      "dispatcher"
+    ],
+    "GET /restricted/reviews/{opaque_ref}": [
+      "reviewer"
+    ]
+  },
+  "fields": {
+    "reviewer.list": [
+      "opaque_ref",
+      "category",
+      "age_bucket",
+      "status",
+      "revision"
+    ],
+    "reviewer.detail": [
+      "opaque_ref",
+      "category",
+      "status",
+      "revision",
+      "sanitized_reason",
+      "checks_needed"
+    ],
+    "triage.list": [
+      "opaque_ref",
+      "category",
+      "age_bucket",
+      "held"
+    ],
+    "dispatcher.list": [
+      "opaque_ref",
+      "category",
+      "age_bucket",
+      "held",
+      "assigned"
+    ]
+  },
+  "disabled": [
+    "GET /v1/{business}/reviews",
+    "GET /v1/{business}/reviews/{review_id}",
+    "GET /v1/{business}/reviews/{review_id}/audit",
+    "GET /v1/{business}/review-metrics",
+    "POST /v1/{business}/reviews/{review_id}/actions",
+    "GET /v1/{business}/reviews/{review_id}/integrity",
+    "POST /v1/{business}/reviews/{review_id}/integrity/clear",
+    "POST /v1/{business}/reviews/{review_id}/transfer",
+    "POST /v1/{business}/webhooks/review",
+    "POST /v1/{business}/webhooks/review-conflict",
+    "POST /v1/{business}/webhooks/viewing",
+    "POST /v1/{business}/webhooks/amendment",
+    "POST /v1/{business}/webhooks/callback",
+    "POST /v1/{business}/webhooks/reconcile",
+    "GET /v1/{business}/callbacks",
+    "GET /v1/{business}/callbacks/{callback_id}",
+    "GET /v1/{business}/appointments/{appointment}",
+    "POST /v1/{business}/appointments/{appointment}/actions",
+    "GET /v1/{business}/queue",
+    "GET /v1/{business}/integrations",
+    "PUT /v1/{business}/integrations/ai/{provider}",
+    "GET /healthz",
+    "GET /readyz",
+    "GET /openapi.json",
+    "HEAD /openapi.json"
+  ],
+  "also_deny_on_both_enabled_paths": [
+    "HEAD",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "OPTIONS"
+  ]
+}
