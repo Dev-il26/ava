@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 # The Windows wrapper starts an isolated local Docker daemon before invoking this file.
+set +x
 set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 root="$PWD"
-home="${AVA_HOME:-$HOME/.local/share/ava-core-01}"
-if [[ -f /etc/ava-core-01 ]]; then home=/var/lib/ava-core-01; fi
 die() { echo "Ava: $*" >&2; exit 1; }
 action="${1:-status}"
 item="${2:-}"
+if [[ $action == stage-* ]]; then
+  # Only native staging commands enter this clean process. No Compose or active set.
+  exec env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH-}" PYTHONTZPATH="${PYTHONTZPATH-/usr/share/zoneinfo}" \
+    bash --noprofile --norc -c '
+      set -Eeuo pipefail
+      umask 077
+      root=$PWD
+      die() { echo "Ava: $*" >&2; exit 1; }
+      source ops/staging.sh
+      source ops/native.sh
+    ' ava-stage "$@"
+fi
+source ops/staging.sh
+case "$action" in
+  backup|restore) die "Legacy plaintext archives disabled for staging." ;;
+esac
+home="${AVA_HOME:-$HOME/.local/share/ava-core-01}"
+if [[ -f /etc/ava-core-01 ]]; then home=/var/lib/ava-core-01; fi
 mkdir -p "$home"/{sets,backups}
 if command -v flock >/dev/null; then
   exec 9>"$home/run.lock"
@@ -16,7 +33,6 @@ if command -v flock >/dev/null; then
 fi
 # No remote contexts. Never use credentials from a parent shell in place of the saved set.
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES DOCKER_CONTEXT DOCKER_HOST
-unset AVA_DB_PASSWORD N8N_DB_PASSWORD N8N_ENCRYPTION_KEY POSTGRES_PASSWORD HARBOUR_OWNER HARBOUR_HOOK CEDAR_OWNER CEDAR_HOOK
 if [[ -f /etc/ava-core-01 ]]; then export DOCKER_HOST=unix:///var/run/docker.sock; fi
 endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
 [[ "$endpoint" == unix://* ]] || die "Select a local Unix socket Docker context."
@@ -44,10 +60,7 @@ init_main() {
     die "Found data without its environment. Restore the original keys."
   fi
   mkdir "$dir"
-  for k in POSTGRES_PASSWORD AVA_DB_PASSWORD N8N_DB_PASSWORD N8N_ENCRYPTION_KEY HARBOUR_OWNER HARBOUR_HOOK CEDAR_OWNER CEDAR_HOOK; do
-    printf '%s=%s\n' "$k" "$(token 32)"
-  done >"$envfile.tmp"
-  mv "$envfile.tmp" "$envfile"
+  provision fresh deny
   touch "$dir/ready"
 }
 dc() { docker compose -p "$project" -f "$root/compose.yaml" --env-file "$envfile" --profile automation "$@"; }
@@ -57,16 +70,19 @@ sql() { db psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
 boot_db() {
   dc config --quiet
   dc up -d --wait --wait-timeout 150 db
-  sql postgres <db/bootstrap.sql
+  bootstrap_db
 }
 start_stack() {
+  read_config "$envfile" full
   dc stop api
   boot_db
-  sql ava_core <db/001.sql
-  sql ava_core <db/002.sql
+  migrate_core
   # Never start a cached v0.1 application against the migrated database.
   dc build api
-  dc up -d --wait --wait-timeout 180 --no-deps api
+  if ! dc up -d --wait --wait-timeout 180 --no-deps api; then
+    dc stop api
+    die "API readiness failed."
+  fi
   if [[ "$1" == full ]]; then
     dc up -d --wait --wait-timeout 420 --no-deps n8n
   fi
@@ -181,7 +197,11 @@ flowtest() {
   api tests.workflow verify "$fid"
 }
 case "$action" in
-  init) init_main; dc config --quiet; echo "Configuration valid for $label";;
+  provision)
+    [[ -f $dir/ready && $(stat -c '%u:%a' "$dir") == "$EUID:700" ]] || die "Need private isolated set."
+    provision legacy "$item"
+    echo "Provisioned staging roles." ;;
+  init) init_main; read_config "$envfile" full; dc config --quiet; echo "Configuration valid for $label";;
   restore) recover;;
   activate)
     previous="$active"

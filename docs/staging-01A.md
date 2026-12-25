@@ -4,7 +4,7 @@ Core operations, December 24, 2026 ET. Contract checkpoint for `feature/staging-
 
 ## Supported native path
 
-Use a trusted non-root Linux account, Bash, PostgreSQL 17 tools, a Python environment matching the Core lock and Toronto timezone data. Run from the repository root. Choose a new absolute directory outside Git under a private parent. Keep port 8000 free.
+Use a trusted non-root Linux account, Bash, PostgreSQL 17 tools, a Python environment matching the Core lock and Toronto timezone data. Run from the repository root. Choose a new absolute directory outside Git under a private parent. Keep ports 56437 and 8000 free.
 
 ```bash
 stage="$HOME/.ava-stage-01a"
@@ -12,7 +12,7 @@ bash core/ops/stack.sh stage-init "$stage" deny
 bash core/ops/stack.sh stage-up "$stage"
 ```
 
-Initialization creates private configuration and a new local cluster. Start runs bootstrap and the four numbered migrations in order before the normal API. Require exact ledger 1 through 4, forced tenant isolation, a restricted runtime role and a successful loopback GET /readyz. PostgreSQL uses a private Unix socket. The API binds 127.0.0.1:8000. Stop the foreground supervisor with Ctrl+C. Repeat stage-up on the same directory to restart. Never initialize over existing state.
+Initialization creates private configuration and a new local cluster. Start runs bootstrap and the four numbered migrations in order before the normal API. Require exact ledger 1 through 4, forced tenant isolation, a restricted runtime role and a successful loopback GET /readyz. PostgreSQL uses 127.0.0.1:56437 with SCRAM host authentication and no Unix socket. Startup checks the selected data directory before bootstrap. The initial contract specified a private Unix socket, which the Linux lab denied. The API binds 127.0.0.1:8000. Stop the foreground supervisor with Ctrl+C. Repeat stage-up on the same directory to restart. Never initialize over existing state.
 
 ## Explicit upgrade
 
@@ -36,3 +36,15 @@ python -B core/ops/test_staging.py
 ```
 
 Use isolated fresh and populated 002/003 sets. Run the actual native entry point twice, check restart, persistence, readiness, authority boundaries, denied requests, redacted failure and cleanup. Report Compose separately. No standalone component suites, prior integrated campaign, providers or human benchmark.
+
+## Operator notes for the tested revision
+
+The entry point also needs Bash 5, coreutils, flock, curl, and `python` on PATH. The test uses procps and readable process metadata for its own children. Use a trusted dedicated account. Keep the set outside any repository, do not print the environment and avoid shell debugging. A local administrator or another process running as that account can read local secrets. The supervisor holds the directory lock. Avoid concurrent tooling. Do not remove a live postmaster PID file or start a second cluster by hand.
+
+The native path supplies a temporary SCRAM rules file allowing the bootstrap account and the Core runtime only on IPv4 loopback. Use the original matching SCRAM passwords on upgrade. The database administrator runs the unchanged SQL files. The API gets its restricted runtime credential, tenant owner and signature verification keys and scoped review settings. It gets no PostgreSQL admin or n8n password. The frozen bootstrap also creates an automation database and role. No automation service runs on this path. This package does not start a Desk, distribute credentials to clients or implement human identity management.
+
+Use `harbour` instead of `deny` at initialization only when the named transfer grants are required. The legacy provision command only accepts an exact eight-key input. No automatic credential repair or rotation. Repeated startup means running stage-up again after a clean stop. If the port is occupied or the key file is missing, stop and locate the correct stopped set. Never reuse a live volume or a real customer cluster. Preserve failed sets privately. There is no authorized recovery from a lost key file in this scope.
+
+## Compose boundary
+
+The existing Compose wrapper shares the validation and migration code. Fresh init creates a deny policy. For a dedicated, stopped synthetic legacy Compose set, the wrapper's `provision deny` or `provision harbour` action extends the existing eight-key file before start. It does not move Docker data into the native format. Compose keeps the existing project and volume naming, so use only an isolated lab with no shared Docker resources. Do not run raw Compose as an installer, print its rendered configuration or use the historical Windows wrapper for this gate. **Compose runtime unverified.** See [results and limits](verification-01A.md).
