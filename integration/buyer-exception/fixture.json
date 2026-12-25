@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "crm": [
+    {
+      "source": "crm",
+      "tenant": "harbour",
+      "case": "fictional-change-a",
+      "record": "fictional-contact-a",
+      "request_revision": 2,
+      "captured_at": "2032-02-03T11:57:00-05:00",
+      "fields": {
+        "property": "DEMO-UNIT-4",
+        "unit": "3",
+        "time": "2032-02-04T15:30:00Z"
+      },
+      "checked": ["property", "unit", "time"]
+    }
+  ],
+  "showing": [
+    {
+      "source": "showing",
+      "tenant": "harbour",
+      "case": "fictional-change-a",
+      "record": "fictional-showing-a",
+      "request_revision": 2,
+      "captured_at": "2032-02-03T16:59:00Z",
+      "fields": {
+        "property": "DEMO-UNIT-3",
+        "unit": "4",
+        "time": "2032-02-03T14:00:00-05:00"
+      },
+      "checked": ["property", "unit", "time"]
+    }
+  ]
+}
