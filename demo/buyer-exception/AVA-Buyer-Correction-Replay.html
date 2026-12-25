@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AVA · Buyer correction replay</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#103d36;--paper:#f7f6ef;--muted:#476660;--line:#cddbd2;--rust:#933c20;--mint:#d8f4db;--orange:#ffe4cf}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+h1,h2,h3,p,ol,ul{margin:0}
+button,summary{cursor:pointer;min-height:46px;font-size:.96rem;line-height:1.3;font-family:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:1px solid transparent;padding:11px 18px;border-radius:9px;font-size:15px;font-weight:650;color:inherit;background:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid #db732f;outline-offset:3px}
+button:disabled{color:#73827c;cursor:default}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:2;background:var(--ink);color:white}
+.wrap{width:min(100% - 76px,990px);margin:auto}
+.bar,.rail,nav,.date,.identity,.foot{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bar{min-height:74px}
+.logo{font-size:1.54rem;letter-spacing:.07em;font-weight:850}
+.logo span{color:var(--mint)}
+.label{font-size:.9rem;font-weight:550;text-align:right;color:#e2f4ec}
+.label b{color:#ffdaac}
+.rail{padding:25px 0 22px;border-bottom:1px solid var(--line)}
+.rail ol{padding:0;display:flex;list-style:none;gap:1.45rem}
+.rail li{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.93rem;font-weight:520}
+.rail li+li:before{content:"";width:clamp(14px,3.7vw,55px);height:1px;background:#a8beb2;margin-right:10px}
+.rail li span{display:grid;place-items:center;border:1px solid #a2b9b0;border-radius:50%;width:29px;height:29px;font-size:.8rem;font-weight:700}
+.rail li[aria-current]{color:var(--ink);font-weight:750}
+.rail li[aria-current] span{background:var(--ink);border-color:var(--ink);color:white}
+#reset{font-size:.9rem;gap:.4rem;padding:8px}
+#reset svg{width:17px;height:17px}
+section{padding:clamp(24px,4vh,48px) 0 20px;animation:arrive .22s ease-out}
+@keyframes arrive{from{opacity:.35;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){section{animation:none}}
+.cap{font-size:.78rem;font-weight:750;letter-spacing:.105em;text-transform:uppercase}
+.eyebrow{color:var(--muted);margin-bottom:11px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.048em;font-weight:400;line-height:1.07}
+h1{font-size:clamp(2.35rem,4.55vw,4rem);text-wrap:balance}
+h1:focus{outline:none}
+.lead{font-size:clamp(1rem,1.45vw,1.19rem);color:var(--muted);margin:12px 0 28px;max-width:73ch}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;position:relative}
+.ticket{padding:clamp(20px,2.8vw,36px);border-radius:19px;border:1px solid var(--line);background:white}
+.old .cap{color:var(--rust)}
+.old{color:#535f5a}
+.ticket h2{font-size:clamp(3.1rem,5.4vw,5rem)}
+.identity{margin:22px 0}
+.identity span{font-size:.89rem;font-weight:550;letter-spacing:.08em}
+.current{color:white;background:var(--ink);border-color:var(--ink)}
+.current .cap,.current .identity span{color:var(--mint)}
+.door{width:clamp(68px,8.5vw,103px);opacity:.52}
+.current .door{color:#bfefce;opacity:.85}
+.date{border-top:1px solid #879f9273;padding-top:17px;font-size:clamp(1rem,1.6vw,1.23rem)}
+.caption{color:var(--muted);font-size:.91rem;margin-top:15px}
+.panel{border:1px solid var(--line);border-radius:16px;background:white;padding:12px 26px}
+table{border-collapse:collapse;text-align:center;width:100%;table-layout:fixed}
+th,td{padding:18px 3px;font-size:1rem}
+th:first-child{width:30%;text-align:left}
+thead th{font-size:.88rem;color:var(--muted)}
+tbody tr{border-top:1px solid var(--line)}
+th small{display:block;color:var(--muted);font-size:.8rem;font-weight:450;margin-top:2px}
+.diff,.match{font-weight:600;font-size:.98rem;display:inline-block}
+.diff{color:var(--rust);border-radius:7px;padding:6px 12px;background:var(--orange)}
+.match{color:#34665a}
+.match:before{content:'✓';font-weight:500;margin-right:7px}
+.callout{margin:19px 0 0;padding:15px 20px;border-left:4px solid #a7562e;background:#faecde;color:#703519}
+.callout p{margin-top:4px}
+nav{padding:15px 0;border-top:1px solid var(--line)}
+.next{color:white;background:var(--ink)}
+.back{border-color:#b7cbc1}
+.next:hover{background:#235b50}
+.back:hover,#reset:hover{background:#e7ede4}
+.foot{font-size:.88rem;align-items:flex-start;color:var(--muted);padding-bottom:20px}
+.foot strong{color:var(--ink)}
+.sheet{margin-top:20px;background:white;padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:14px;font-size:1rem}
+.sheet h3{font-size:1.13rem;margin:20px 0 8px}
+.sheet ol,.sheet ul{padding-left:1.4rem}
+.sheet li+li{margin-top:5px}
+.sheet th,.sheet td{padding:9px 2px}
+.sheet table{margin-bottom:12px}
+.sheet .request{padding:14px 17px;background:#e5f4e9;border-radius:10px;margin-top:17px}
+.sheet .prior{background:#f7eee6;color:#74351a}
+.sheet .stamp{margin:19px 0 8px;padding-top:15px;border-top:1px solid var(--line)}
+.sheet .end{background:var(--ink);color:white;margin-top:18px;border-radius:10px;padding:18px}
+.end strong{color:#ffdbb3}
+.end p+p{margin-top:4px}
+summary{padding:14px 0;color:var(--muted);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f3eb;padding:14px;font-size:.86rem}
+@media(max-width:700px){
+ .wrap{width:calc(100% - 34px)}
+ .bar{min-height:70px;gap:6px}
+ .logo{font-size:1.3rem}
+ .label{font-size:.79rem;line-height:1.55}
+ .label b{display:block}
+ .label .sep{display:none}
+ .rail{padding:8px 0;gap:2px}
+ .rail ol{gap:12px}
+ .rail li{flex-direction:column;gap:3px;font-size:.76rem}
+ .rail li span{width:24px;height:24px}
+ .rail li+li:before{display:none}
+ #reset{font-size:.82rem;padding:6px}
+ section{padding:19px 0 13px}
+ h1{font-size:clamp(2.04rem,8.6vw,2.6rem)}
+ .lead{font-size:1rem;margin:9px 0 16px}
+ .cap{font-size:.69rem}
+ .cards{grid-template-columns:1fr;gap:10px}
+ .ticket{padding:14px 17px;border-radius:14px}
+ .identity{margin:7px 0}
+ .identity div{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+ .ticket h2{font-size:2rem}.identity span{font-size:.71rem}
+ .door{width:39px}
+ .date{padding-top:8px}
+ .caption,.foot{font-size:.82rem}
+ .panel{padding:7px}
+ th,td,.sheet th,.sheet td{font-size:.8rem;padding:11px 0}
+ th:first-child{width:26%}
+ thead th{font-size:.75rem}
+ .match,.diff{font-size:clamp(.69rem,3.25vw,.86rem)}
+ .match:before{display:none}
+ .diff{padding:4px 2px}
+ .callout{padding:12px 14px;font-size:.94rem}
+ .sheet{padding:13px;font-size:.94rem}
+ .sheet .request,.sheet .end{padding:12px}
+ .sheet table{margin-left:-6px;width:calc(100% + 12px)}
+ .foot{flex-direction:column;gap:5px}
+ nav{padding:10px 0;gap:7px}
+ button{font-size:.89rem;padding:10px 12px;gap:6px}
+}
+</style></head>
+<body>
+<header><div class="wrap bar"><div class="logo">AVA<span>.</span></div><div class="label">Recorded fictional example <span class="sep"> · </span><b>Not a live comparator</b></div></div></header>
+<main class="wrap">
+<div class="rail"><ol aria-label="Replay stages"><li aria-current="step"><span>1</span>Request</li><li><span>2</span>Comparison</li><li><span>3</span>Report</li></ol>
+<button id="reset" aria-label="Reset replay"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Reset</button></div>
+<section id="request" aria-labelledby="first">
+<p class="cap eyebrow">Buyer correction · 90-second replay</p>
+<h1 id="first" tabindex="-1">The buyer changed the unit and time.</h1>
+<p class="lead">The request moved from Tuesday afternoon to Wednesday morning. Did both records pick up the change?</p>
+<div class="cards"><article class="ticket old"><div class="cap">Superseded · Do not use</div><div class="identity"><div><h2>Unit 3</h2><span>DEMO-UNIT-3</span></div><svg class="door" viewBox="0 0 112 125" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 120h100M15 120V13h82v107M10 13h92V5H10zM24 120V22h64v98M33 33h46v31H33zM33 75h19v35H33zM60 75h19v35H60zM56 33v31M33 48h46"/><circle cx="81" cy="70" r="2" fill="currentColor"/></svg></div><div class="date"><b>Feb 3, 2032</b><b>2:00 PM</b></div></article><article class="ticket current"><div class="cap">Current buyer request</div><div class="identity"><div><h2>Unit 4</h2><span>DEMO-UNIT-4</span></div><svg class="door" viewBox="0 0 112 125" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 120h100M15 120V13h82v107M10 13h92V5H10zM24 120V22h64v98M33 33h46v31H33zM33 75h19v35H33zM60 75h19v35H60zM56 33v31M33 48h46"/><circle cx="81" cy="70" r="2" fill="currentColor"/></svg></div><div class="date"><b>Feb 4, 2032</b><b>10:30 AM</b></div></article></div>
+<p class="caption">Toronto time (UTC-05:00) · The correction took effect on Feb 3, 2032 at 11:50 AM.</p>
+</section>
+<section id="comparison" hidden aria-labelledby="second">
+<p class="cap eyebrow">Two records · One reference</p>
+<h1 id="second" tabindex="-1">Three fields need a second look.</h1>
+<p class="lead">Compare each field with the buyer’s current request for <strong>DEMO-UNIT-4 · Unit 4 · Feb 4, 2032 at 10:30 AM</strong> Toronto time.</p>
+<div class="panel"><table aria-label="Fictional records compared with the current request">
+<thead><tr><th scope="col">Fictional record</th><th scope="col">Property</th><th scope="col">Unit</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><th scope="row">CRM<small>11:57 AM</small></th><td><span class="match">Matches</span></td><td><span class="diff">Different</span></td><td><span class="match">Matches</span></td></tr>
+<tr><th scope="row">Showing system<small>11:59 AM</small></th><td><span class="diff">Different</span></td><td><span class="match">Matches</span></td><td><span class="diff">Different</span></td></tr>
+</tbody></table></div>
+<p class="caption">Snapshots from Feb 3, 2032 · Toronto time (UTC-05:00) · Both refer to request revision 2.</p>
+<div class="callout"><strong>Check the CRM unit and the showing system’s property and time.</strong><p>A mismatch tells you where to look. It cannot tell you which record is wrong.</p></div>
+</section>
+<section id="report" hidden aria-labelledby="third">
+<p class="cap eyebrow">Recorded report · Read only</p>
+<h1 id="third" tabindex="-1">Buyer viewing change</h1>
+<article class="sheet">
+<p><strong>Check the unit in the CRM, then the property and time in the showing system before handoff.</strong></p>
+<div class="request"><p><strong>Current buyer request</strong> · AVA revision 2 · Toronto time</p><p>DEMO-UNIT-4 · Unit 4 · Feb 4, 2032 · 10:30 AM (UTC-05:00)</p></div>
+<h3>What needs checking</h3><table aria-label="Fictional records compared with the current request">
+<thead><tr><th scope="col">Fictional record</th><th scope="col">Property</th><th scope="col">Unit</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><th scope="row">CRM</th><td><span class="match">Matches</span></td><td><span class="diff">Different</span></td><td><span class="match">Matches</span></td></tr>
+<tr><th scope="row">Showing system</th><td><span class="diff">Different</span></td><td><span class="match">Matches</span></td><td><span class="diff">Different</span></td></tr>
+</tbody></table>
+<p>Each result compares that record with the current buyer request. A difference does not identify which record is wrong.</p>
+<div class="request prior"><p><strong>Superseded, do not use</strong> · Revision 1</p><p>DEMO-UNIT-3 · Unit 3 · Feb 3, 2032 · 2:00 PM (UTC-05:00)</p></div>
+<h3>What still needs a person</h3><ol><li>Verify the buyer’s latest instructions against both original records. If anything is unclear, pause and ask the assigned realtor.</li><li>Check the realtor’s calendar and listing-side permission for the exact property, unit and time before anyone relies on the request.</li></ol>
+<p class="stamp"><strong>Checked at</strong> Feb 3, 2032 · 12:00 PM (UTC-05:00) · Toronto time</p><ul><li>AVA · review revision 2 · request revision 2 · rechecked with Core</li><li>CRM · Feb 3, 2032 · 11:57 AM (UTC-05:00) · request revision 2</li><li>Showing system · Feb 3, 2032 · 11:59 AM (UTC-05:00) · request revision 2</li></ul>
+<div class="end"><p>Fictional example · Read only · Customer confirmation: <strong>No</strong></p><p>No booking, access or travel is authorized. No records were changed.</p></div>
+</article>
+<details><summary>View original report text (SAMPLE.md)</summary><pre id="source"># Buyer viewing change
+
+> **Check the unit in the CRM, then the property and time in the showing system before handoff.**
+
+**Current buyer request** · AVA revision 2 · Toronto time
+
+DEMO-UNIT-4 · Unit 4 · Feb 4, 2032 · 10:30 AM (UTC-05:00)
+
+## What needs checking
+
+| Fictional record | Property | Unit | Time |
+| --- | --- | --- | --- |
+| CRM | Matches | **Different** | Matches |
+| Showing system | **Different** | Matches | **Different** |
+
+Each result compares that record with the current buyer request. A difference does not identify which record is wrong.
+
+**Superseded, do not use** · Revision 1
+
+DEMO-UNIT-3 · Unit 3 · Feb 3, 2032 · 2:00 PM (UTC-05:00)
+
+## What still needs a person
+
+1. Verify the buyer’s latest instructions against both original records. If anything is unclear, pause and ask the assigned realtor.
+2. Check the realtor’s calendar and listing-side permission for the exact property, unit and time before anyone relies on the request.
+
+**Checked at** Feb 3, 2032 · 12:00 PM (UTC-05:00) · Toronto time
+
+- AVA · review revision 2 · request revision 2 · rechecked with Core
+- CRM · Feb 3, 2032 · 11:57 AM (UTC-05:00) · request revision 2
+- Showing system · Feb 3, 2032 · 11:59 AM (UTC-05:00) · request revision 2
+
+Fictional example · Read only · Customer confirmation: **No**
+
+No booking, access or travel is authorized. No records were changed.
+</pre></details>
+</section>
+<nav aria-label="Replay controls"><button id="back" class="back" hidden>← Back</button><button id="next" class="next" style="margin-left:auto">Compare records →</button></nav>
+<div class="foot"><strong>Customer confirmation: No</strong><span>Read only · No booking, access or travel authorized.</span></div>
+<noscript>Enable JavaScript to move through this offline replay.</noscript>
+</main>
+<script>
+'use strict';
+const stages=[...document.querySelectorAll('main > section')];
+const steps=[...document.querySelectorAll('.rail li')];
+const back=document.getElementById('back'),next=document.getElementById('next');
+let index=0;
+function show(n){
+ index=n;
+ document.querySelector('details').open=false;
+ stages.forEach((stage,i)=>{
+   stage.hidden=i!==index;
+   if(i===index)steps[i].setAttribute('aria-current','step');
+   else steps[i].removeAttribute('aria-current');
+ });
+ back.hidden=index===0;
+ next.textContent=['Compare records →','Reveal recorded report →','Replay from start ↺'][index];
+ stages[index].querySelector('h1').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+back.onclick=()=>show(Math.max(0,index-1));
+next.onclick=()=>show((index+1)%3);
+document.getElementById('reset').onclick=()=>show(0);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat)return;
+ if(e.key==='ArrowRight'&&index<2){e.preventDefault();show(index+1);}
+ if(e.key==='ArrowLeft'&&index>0){e.preventDefault();show(index-1);}
+});
+</script>
+</body></html>
