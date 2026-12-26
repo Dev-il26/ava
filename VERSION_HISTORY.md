@@ -165,3 +165,5 @@ Report shipped artifacts and verified end-user behavior, current blockers, next 
 
 ## Paid pilot validation initiated Dec25 20:53 ET
 - Dev explicitly approved the exact one-contact warm introduction request. Sent through owner-authorized mailbox; SENT verified, no reply as of send checkpoint. One introduction requested, zero qualified discovery calls, zero deposits or revenue. No additional prospects contacted, no personal contact details in project repository, no mass outreach. Await voluntary opted-in introduction, then qualify before paid offer. C$0 spend. AVA remains active for consenting human benchmark.
+
+- Dec25 20:55 ET: Dev instructed that all future AVA/business-pilot email be sent from the dedicated AVA mailbox, not personal or employer mail. The already-approved personal introduction was sent before this instruction; do not resend. Verify dedicated account and approval before any new send; no unrelated account fallback.
