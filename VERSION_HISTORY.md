@@ -162,3 +162,6 @@ Report shipped artifacts and verified end-user behavior, current blockers, next 
 
 ## Dev priority decision — Dec25 20:48 ET
 - Dev directly selected “Yes, prioritize paid pilots” in response to US$120K gross-revenue goal / C$3,500 operations-sprint proposal while keeping AVA active. Explicitly prepare specific warm-introduction candidates/drafts for Dev review before contacting anyone. This supersedes pending priority confirmation, not external communication, funds, real-data, or deployment permissions. Paid operations workflow proof first; AVA benchmark/adapters remain gated by consenting operator and verified sources; C$0 spent/revenue. Do not use employer suppliers or private employer records without separate authorization; no speculative build while awaiting actual customer validation.
+
+## Paid pilot validation initiated Dec25 20:53 ET
+- Dev explicitly approved the exact one-contact warm introduction request. Sent through owner-authorized mailbox; SENT verified, no reply as of send checkpoint. One introduction requested, zero qualified discovery calls, zero deposits or revenue. No additional prospects contacted, no personal contact details in project repository, no mass outreach. Await voluntary opted-in introduction, then qualify before paid offer. C$0 spend. AVA remains active for consenting human benchmark.
