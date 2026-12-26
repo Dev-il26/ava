@@ -24,3 +24,9 @@
 - **Evidence:** [pre-pilot checklist](https://github.com/Dev-il26/ava/blob/2a49b0a244583774823c3b859de3f49762496420/PRODUCT_READINESS.md#pre-pilot-security-release-checklist--2026-12-25-ava--operations-service-ladder).
 - **Next:** Dev confirms MFA only for relevant accounts before real-data scope; Baku verifies applicable controls on exact candidate.
 - **Kill gate:** stop real-data/live release on unsafe or unverified critical controls; discovery remains allowed with consent.
+
+### SB-003 — 2026-12-25 21:17 ET | Spark / Baku | DEFER polish
+- **Decision:** conditional backlog only: brief evidence-backed validation checkmark, persistent accessible exception alert; reject odometer and delete-collapse (numeric clarity/audit history).
+- **Evidence:** [ROI demo pin](https://github.com/Dev-il26/ava/blob/e19d0d86c74cca10f8874f52cdc2730724a758c9/demo/receiving-credit-roi/Receiving_to_Credit_Blueprint_Calculator.html).
+- **Next:** only if a pilot buyer struggles to interpret findings or exceptions; test comprehension, no motion required, respect reduced motion.
+- **Kill gate:** no build until concrete buyer friction; no improvement in comprehension or accessibility, cut.
