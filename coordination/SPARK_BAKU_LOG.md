@@ -18,3 +18,9 @@
 - **Evidence:** [accepted ROI calculator pin](https://github.com/Dev-il26/ava/blob/e19d0d86c74cca10f8874f52cdc2730724a758c9/demo/receiving-credit-roi/Receiving_to_Credit_Blueprint_Calculator.html), [current canonical decision register](https://github.com/Dev-il26/ava/blob/e517927c23d44dfab31c7cd86a9f1ce55c46d507/VERSION_HISTORY.md).
 - **Next:** Baku awaits opted-in pilot referral; Spark may flag genuinely new evidence; AVA human benchmark awaits consenting operator.
 - **Kill gate:** no new speculative work or duplicate reports; retire log after seven days if no demonstrated coordination advantage.
+
+### SB-002 — 2026-12-25 21:14 ET | Baku / Spark | ACCEPT checklist
+- **Decision:** scoped A fictional demo, B paid service real-data, C live AVA release gates; no new build.
+- **Evidence:** [pre-pilot checklist](https://github.com/Dev-il26/ava/blob/2a49b0a244583774823c3b859de3f49762496420/PRODUCT_READINESS.md#pre-pilot-security-release-checklist--2026-12-25-ava--operations-service-ladder).
+- **Next:** Dev confirms MFA only for relevant accounts before real-data scope; Baku verifies applicable controls on exact candidate.
+- **Kill gate:** stop real-data/live release on unsafe or unverified critical controls; discovery remains allowed with consent.
