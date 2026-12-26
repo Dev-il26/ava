@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receiving to Supplier Credit: Blueprint and Calculator</title>
+<style>
+  :root { color-scheme: light; --ink:#1a1a1a; --muted:#444; --line:#c9d1d9; --panel:#f4f6f8; --accent:#0b4f8a; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin:0; padding:24px; color:var(--ink); background:#fff; line-height:1.55; }
+  main { max-width:920px; margin:0 auto; }
+  h1 { font-size:1.7rem; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:1.25rem; margin:32px 0 10px; }
+  h3 { font-size:1.05rem; margin:22px 0 8px; }
+  p.lede { color:var(--muted); margin:0 0 18px; }
+  .scope, .note, .example-banner { border-left:4px solid var(--accent); background:#f7fafc; padding:12px 16px; margin:18px 0; }
+  .example-banner { border-color:#8a5a00; background:#fff8e6; }
+  .validation { border-left:4px solid #b00020; background:#fff0f0; padding:12px 16px; margin:18px 0; }
+  input[aria-invalid="true"] { border-color:#b00020; outline:2px solid #b00020; }
+  [hidden] { display:none !important; }
+  .flow { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; padding:0; list-style:none; }
+  .flow li { border:1px solid var(--line); border-radius:8px; padding:12px; background:#fff; }
+  .flow strong { display:block; margin-bottom:4px; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; }
+  caption { text-align:left; font-weight:700; padding-bottom:6px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--panel); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; }
+  label { display:block; font-weight:650; margin-bottom:4px; }
+  .hint { display:block; font-weight:400; color:#555; font-size:.9rem; margin-top:2px; }
+  input[type="number"] { width:100%; padding:10px; font-size:1rem; border:1px solid #888; border-radius:6px; background:#fff; color:var(--ink); }
+  input:focus-visible, button:focus-visible { outline:3px solid #005fcc; outline-offset:2px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; padding:18px; margin:18px 0; }
+  legend { font-weight:750; padding:0 6px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0; }
+  button { padding:10px 16px; font-size:1rem; border-radius:6px; border:1px solid #333; background:#1a1a1a; color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:#1a1a1a; }
+  .results { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin-top:22px; }
+  .results dl { display:grid; grid-template-columns:1fr auto; gap:8px 18px; margin:0; }
+  .results dt { font-weight:650; }
+  .results dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  .small { color:var(--muted); font-size:.95rem; }
+  @media (max-width:640px) {
+    body { padding:16px; }
+    .grid, .flow { grid-template-columns:1fr; }
+    .results dl { grid-template-columns:1fr; gap:2px; }
+    .results dd { text-align:left; margin-bottom:8px; }
+    table { display:block; overflow-x:auto; }
+    button { width:100%; }
+  }
+  @media print {
+    body { padding:0; }
+    button, .actions { display:none !important; }
+    .results, th { background:#fff; }
+    input[type="number"] { border:none; border-bottom:1px solid #888; border-radius:0; padding:4px 0; }
+    a { color:inherit; text-decoration:none; }
+    h2, h3 { break-after:avoid; }
+    table, fieldset, .results { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Receiving to Supplier Credit</h1>
+  <p class="lede">A narrow before-and-after blueprint for one workflow: goods received, supplier invoice checked, and credit or discrepancy resolved. Includes an offline calculator using your own inputs.</p>
+
+  <div class="scope">
+    <strong>Scope:</strong> receiving &rarr; supplier invoice &rarr; credit/discrepancy resolution only.
+    This is not a broad order-to-cash redesign. It does not cover selling, customer invoicing, customer payment collection, or a full accounting-system replacement.
+  </div>
+
+  <h2>Before: how exceptions usually happen</h2>
+  <ol class="flow">
+    <li><strong>1. Receive</strong>Delivery arrives. Count, condition, and paperwork may be recorded in different places, or not at all.</li>
+    <li><strong>2. Invoice arrives</strong>Supplier invoice is entered or filed. It may not be matched to what was actually received.</li>
+    <li><strong>3. Mismatch found late</strong>Price, quantity, duplicate, damage, return, or missing-credit problems surface during payment or month-end.</li>
+    <li><strong>4. Chase and rework</strong>Staff search email and spreadsheets, ask the supplier for a credit, hold or short-pay, then re-enter corrections.</li>
+  </ol>
+  <p>Common failure points are a receiving record that cannot be found, an invoice approved before receiving is confirmed, a credit promised but never tracked to receipt, and no single owner or due date for the discrepancy.</p>
+
+  <h2>After: the proposed workflow</h2>
+  <ol class="flow">
+    <li><strong>1. Capture receiving</strong>Record supplier, date, items, quantities received, damage or shortage, and evidence reference at delivery.</li>
+    <li><strong>2. Match invoice</strong>Compare supplier invoice lines with the receiving record and agreed price source. Flag differences above agreed thresholds.</li>
+    <li><strong>3. Queue exceptions</strong>Each discrepancy gets an owner, age, amount at risk, evidence, next step, and due date.</li>
+    <li><strong>4. Resolve credit</strong>Track the agreed correction until the credit, rebill, refund, or write-off decision is recorded. A promised credit is not treated as received.</li>
+  </ol>
+
+  <div class="note">
+    <strong>Human review stays in the workflow.</strong>
+    Matching can flag differences, but a person reviews exceptions and approves payment, credit follow-up, escalation, or write-off decisions.
+    This blueprint does not claim routine cases pass without human oversight. Routine records still need accountable spot checks and approval under your own controls.
+  </div>
+
+  <h2>Exception types in scope</h2>
+  <table>
+    <caption>Receiving-to-supplier-credit exceptions and the human decision required</caption>
+    <thead>
+      <tr><th scope="col">Exception</th><th scope="col">Evidence to compare</th><th scope="col">Human decision</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Short or extra delivery</td><td>Receiving count vs invoiced quantity</td><td>Accept, return, request credit, or request rebill</td></tr>
+      <tr><td>Damaged or rejected goods</td><td>Receiving note and photos or return record vs invoice</td><td>Request credit or replacement; confirm credit received</td></tr>
+      <tr><td>Price variance</td><td>Invoice price vs purchase order, quote, or agreed price list</td><td>Approve variance, dispute it, or update the agreed price source</td></tr>
+      <tr><td>Invoiced but not received</td><td>Invoice vs receiving record</td><td>Hold payment decision, locate goods, or request correction</td></tr>
+      <tr><td>Duplicate invoice or payment risk</td><td>Supplier, invoice number, date, amount, and payment record</td><td>Confirm whether it is truly duplicate before paying or reversing</td></tr>
+      <tr><td>Missing or unapplied credit</td><td>Return, supplier statement, credit note, and ledger entry</td><td>Chase, apply, or escalate the credit</td></tr>
+      <tr><td>Missing receiving evidence</td><td>Invoice with no matching receiving record</td><td>Confirm receipt from source records or keep the item unresolved</td></tr>
+      <tr><td>Tax or document mismatch</td><td>Invoice document fields vs your bookkeeper&rsquo;s requirements</td><td>Refer to your bookkeeper or accountant; this blueprint is not tax advice</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What a narrow implementation would define</h2>
+  <ul>
+    <li>The receiving fields that must be captured every time, and who captures them.</li>
+    <li>The price source used for comparison and the variance thresholds that create an exception.</li>
+    <li>One exception queue with owner, status, due date, amount at risk, evidence, and next step.</li>
+    <li>Credit ageing: promised, issued, received, and applied are separate states.</li>
+    <li>Escalation rules for aged credits and unresolved discrepancies.</li>
+    <li>A before-and-after count of exceptions, minutes per exception, and verified recurring loss, measured from records.</li>
+  </ul>
+
+  <h2>Calculator: labour time and verified loss, kept separate</h2>
+  <p>Enter your own numbers. Inputs start blank, apart from a clearly labelled hypothetical one-time implementation fee. Labour minutes saved and verified recurring loss reduced are calculated separately because saved minutes do not automatically become cash savings.</p>
+  <p><strong>No guaranteed cash savings.</strong> Results are arithmetic from your assumptions. Only count a recurring loss if you have verified it from records, and only count labour as cash if the time is actually removed, redeployed to paid work, or avoids added staffing.</p>
+
+  <div class="actions">
+    <button type="button" id="exampleBtn">Load hypothetical example</button>
+    <button type="button" id="clearBtn" class="secondary">Clear inputs</button>
+    <button type="button" id="printBtn" class="secondary">Print or save as PDF</button>
+  </div>
+  <div class="example-banner" id="exampleBanner" hidden>
+    <strong id="exampleBannerText">Hypothetical example loaded.</strong> These numbers are illustrative only. They are not your results, not a claim about a typical business, and not a quote.
+  </div>
+  <div class="validation" id="validation" role="alert" hidden></div>
+
+  <form id="calc" aria-describedby="assumptions">
+    <fieldset>
+      <legend>Labour minutes saved</legend>
+      <div class="grid">
+        <div>
+          <label for="volume">Supplier invoices / receipts per month
+            <span class="hint">Use the monthly count for this receiving workflow.</span>
+          </label>
+          <input type="number" id="volume" min="0" max="1000000" step="1" inputmode="numeric" placeholder="Blank">
+        </div>
+        <div>
+          <label for="exceptionRate">Exception rate (%)
+            <span class="hint">Share that become a credit or discrepancy exception.</span>
+          </label>
+          <input type="number" id="exceptionRate" min="0" max="100" step="0.1" inputmode="decimal" placeholder="Blank">
+        </div>
+        <div>
+          <label for="minutes">Minutes per exception
+            <span class="hint">Total staff minutes to find, check, chase, and record one exception.</span>
+          </label>
+          <input type="number" id="minutes" min="0" max="10080" step="1" inputmode="numeric" placeholder="Blank">
+        </div>
+        <div>
+          <label for="hourly">Loaded hourly cost (C$ per hour)
+            <span class="hint">Wage plus payroll costs and overhead.</span>
+          </label>
+          <input type="number" id="hourly" min="0" max="10000" step="0.5" inputmode="decimal" placeholder="Blank">
+        </div>
+        <div>
+          <label for="labourReduction">Labour reduction assumption (%)
+            <span class="hint">Editable. Share of exception labour minutes you assume is saved.</span>
+          </label>
+          <input type="number" id="labourReduction" min="0" max="100" step="1" inputmode="decimal" placeholder="Blank">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Verified recurring loss reduced</legend>
+      <div class="grid">
+        <div>
+          <label for="verifiedLoss">Verified recurring monthly loss (C$)
+            <span class="hint">Only losses verified from records, such as credits never received or duplicate amounts not recovered. Leave blank or enter 0 if not verified.</span>
+          </label>
+          <input type="number" id="verifiedLoss" min="0" max="10000000" step="10" inputmode="decimal" placeholder="Blank">
+        </div>
+        <div>
+          <label for="lossReduction">Loss reduction assumption (%)
+            <span class="hint">Editable and separate from labour. Share of verified loss you assume is prevented or recovered.</span>
+          </label>
+          <input type="number" id="lossReduction" min="0" max="100" step="1" inputmode="decimal" placeholder="Blank">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Costs</legend>
+      <div class="grid">
+        <div>
+          <label for="toolCost">Added monthly tool / maintenance cost (C$)
+            <span class="hint">New subscriptions, support, or maintenance caused by the change.</span>
+          </label>
+          <input type="number" id="toolCost" min="0" max="1000000" step="10" inputmode="decimal" placeholder="Blank">
+        </div>
+        <div>
+          <label for="fee">One-time implementation fee (C$)
+            <span class="hint">Default C$3,500 is hypothetical for calculation only. It is not an executable quote. A written quote is required before any work.</span>
+          </label>
+          <input type="number" id="fee" min="0" max="10000000" step="50" inputmode="decimal" value="3500">
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <section class="results" aria-live="polite" aria-label="Calculator results">
+    <h2 style="margin-top:0">Your estimate</h2>
+    <dl>
+      <dt>Exceptions per month</dt><dd id="rExceptions">0</dd>
+      <dt>Labour minutes saved per month</dt><dd id="rMinutesSaved">0</dd>
+      <dt>Monthly labour saving</dt><dd id="rLabourSaving">C$0.00</dd>
+      <dt>Monthly verified-loss saving</dt><dd id="rLossSaving">C$0.00</dd>
+      <dt>Gross monthly saving</dt><dd id="rGross">C$0.00</dd>
+      <dt>Less added monthly tool / maintenance cost</dt><dd id="rToolCost">C$0.00</dd>
+      <dt>Net monthly saving</dt><dd id="rNetMonthly">C$0.00</dd>
+      <dt>Payback on one-time fee</dt><dd id="rPayback">Not achievable at these inputs</dd>
+      <dt>Net year 1 (12 &times; net monthly &minus; one-time fee)</dt><dd id="rNetYear1">C$-3,500.00</dd>
+    </dl>
+  </section>
+
+  <div class="note" id="assumptions">
+    <strong>Formulas and limits.</strong>
+    Exceptions = volume &times; exception rate.
+    Labour minutes saved = exceptions &times; minutes per exception &times; labour reduction.
+    Monthly labour saving = minutes saved &divide; 60 &times; loaded hourly cost.
+    Monthly loss saving = verified recurring monthly loss &times; loss reduction.
+    Gross = labour saving + loss saving. Net monthly = gross &minus; added tool/maintenance cost.
+    Payback = one-time fee &divide; net monthly, shown only when net monthly is positive.
+    Net year 1 = net monthly &times; 12 &minus; one-time fee.
+    Valid ranges: counts 0 to 1,000,000 per month; percentages 0 to 100; minutes per exception 0 to 10,080; loaded hourly cost C$0 to C$10,000; verified loss and one-time fee C$0 to C$10,000,000; added monthly tool cost C$0 to C$1,000,000. Blank fields count as 0. Negative, out-of-range, or non-finite values are rejected with a validation message and no estimate is calculated. HST, financing, your internal implementation time, and supplier response time are not included.
+    This page works offline, sends no data anywhere, and stores nothing.
+  </div>
+
+  <h2>Exclusions</h2>
+  <ul>
+    <li>No tax advice, accounting assurance, audit opinion, or CRA representation.</li>
+    <li>No contacting suppliers on your behalf unless separately agreed in writing.</li>
+    <li>No guarantee of savings, credit recovery, or error elimination.</li>
+    <li>No broad order-to-cash, ERP replacement, or custom integration is described or priced here.</li>
+    <li>The C$3,500 calculator default is hypothetical and is not an executable quote.</li>
+  </ul>
+  <p class="small">Next step: replace the hypothetical example with measured counts from your own receiving and supplier-invoice records. If net monthly saving is zero or negative on honest inputs, the arithmetic does not support proceeding.</p>
+</main>
+
+<script>
+"use strict";
+var FIELD_RANGES = {
+  volume: { label: "Supplier invoices / receipts per month", min: 0, max: 1000000 },
+  exceptionRate: { label: "Exception rate (%)", min: 0, max: 100 },
+  minutes: { label: "Minutes per exception", min: 0, max: 10080 },
+  hourly: { label: "Loaded hourly cost (C$ per hour)", min: 0, max: 10000 },
+  labourReduction: { label: "Labour reduction assumption (%)", min: 0, max: 100 },
+  verifiedLoss: { label: "Verified recurring monthly loss (C$)", min: 0, max: 10000000 },
+  lossReduction: { label: "Loss reduction assumption (%)", min: 0, max: 100 },
+  toolCost: { label: "Added monthly tool / maintenance cost (C$)", min: 0, max: 1000000 },
+  fee: { label: "One-time implementation fee (C$)", min: 0, max: 10000000 }
+};
+var BANNER_TEXT = {
+  example: "Hypothetical example loaded.",
+  edited: "Example edited; some assumptions may still be fictional."
+};
+function nextBannerState(state, action) {
+  if (action === "load") return "example";
+  if (action === "clear") return "hidden";
+  if (action === "edit") return state === "hidden" ? "hidden" : "edited";
+  return state;
+}
+function validateInput(input) {
+  var errors = [];
+  Object.keys(FIELD_RANGES).forEach(function (id) {
+    var v = input[id] === undefined ? 0 : input[id];
+    var range = FIELD_RANGES[id];
+    if (typeof v !== "number" || !isFinite(v)) {
+      errors.push({ id: id, message: range.label + " must be a finite number between " + range.min + " and " + range.max + "." });
+    } else if (v < range.min || v > range.max) {
+      errors.push({ id: id, message: range.label + " must be between " + range.min + " and " + range.max + "." });
+    }
+  });
+  return errors;
+}
+function computeROI(input) {
+  var errors = validateInput(input);
+  if (errors.length) {
+    return { valid: false, errors: errors, exceptions: null, minutesSaved: null, labourSaving: null, lossSaving: null, gross: null, toolCost: null, netMonthly: null, paybackMonths: null, paybackText: "Invalid: check inputs", netYear1: null };
+  }
+  var volume = input.volume || 0;
+  var exceptionRate = (input.exceptionRate || 0) / 100;
+  var minutes = input.minutes || 0;
+  var hourly = input.hourly || 0;
+  var labourReduction = (input.labourReduction || 0) / 100;
+  var verifiedLoss = input.verifiedLoss || 0;
+  var lossReduction = (input.lossReduction || 0) / 100;
+  var toolCost = input.toolCost || 0;
+  var fee = input.fee || 0;
+  var exceptions = volume * exceptionRate;
+  var minutesSaved = exceptions * minutes * labourReduction;
+  var labourSaving = minutesSaved / 60 * hourly;
+  var lossSaving = verifiedLoss * lossReduction;
+  var gross = labourSaving + lossSaving;
+  var netMonthly = gross - toolCost;
+  var paybackMonths = netMonthly > 0 ? fee / netMonthly : null;
+  var netYear1 = netMonthly * 12 - fee;
+  return {
+    valid: true,
+    errors: [],
+    exceptions: exceptions,
+    minutesSaved: minutesSaved,
+    labourSaving: labourSaving,
+    lossSaving: lossSaving,
+    gross: gross,
+    toolCost: toolCost,
+    netMonthly: netMonthly,
+    paybackMonths: paybackMonths,
+    paybackText: paybackMonths === null ? "Not achievable at these inputs" : paybackMonths.toFixed(1) + " months",
+    netYear1: netYear1
+  };
+}
+if (typeof document !== "undefined") {
+  var ids = ["volume","exceptionRate","minutes","hourly","labourReduction","verifiedLoss","lossReduction","toolCost","fee"];
+  var els = {};
+  ids.forEach(function (id) { els[id] = document.getElementById(id); });
+  var bannerState = "hidden";
+  function setBanner(action) {
+    bannerState = nextBannerState(bannerState, action);
+    var banner = document.getElementById("exampleBanner");
+    banner.hidden = bannerState === "hidden";
+    if (bannerState !== "hidden") {
+      document.getElementById("exampleBannerText").textContent = BANNER_TEXT[bannerState];
+    }
+  }
+  function readInput() {
+    var input = {};
+    ids.forEach(function (id) {
+      var raw = els[id].value.trim();
+      input[id] = els[id].validity.badInput ? NaN : (raw === "" ? 0 : Number(raw));
+    });
+    return input;
+  }
+  function money(v) {
+    return "C$" + v.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function render() {
+    var r = computeROI(readInput());
+    var box = document.getElementById("validation");
+    ids.forEach(function (id) { els[id].removeAttribute("aria-invalid"); });
+    if (!r.valid) {
+      box.hidden = false;
+      box.textContent = "Check inputs: " + r.errors.map(function (e) { return e.message; }).join(" ");
+      r.errors.forEach(function (e) { els[e.id].setAttribute("aria-invalid", "true"); });
+      ["rExceptions","rMinutesSaved","rLabourSaving","rLossSaving","rGross","rToolCost","rNetMonthly","rPayback","rNetYear1"].forEach(function (id) {
+        document.getElementById(id).textContent = "Invalid: check inputs";
+      });
+      return;
+    }
+    box.hidden = true;
+    box.textContent = "";
+    document.getElementById("rExceptions").textContent = r.exceptions.toLocaleString("en-CA", { maximumFractionDigits: 1 });
+    document.getElementById("rMinutesSaved").textContent = r.minutesSaved.toLocaleString("en-CA", { maximumFractionDigits: 1 });
+    document.getElementById("rLabourSaving").textContent = money(r.labourSaving);
+    document.getElementById("rLossSaving").textContent = money(r.lossSaving);
+    document.getElementById("rGross").textContent = money(r.gross);
+    document.getElementById("rToolCost").textContent = money(r.toolCost);
+    document.getElementById("rNetMonthly").textContent = money(r.netMonthly);
+    document.getElementById("rPayback").textContent = r.paybackText;
+    document.getElementById("rNetYear1").textContent = money(r.netYear1);
+  }
+  ids.forEach(function (id) {
+    els[id].addEventListener("input", function () {
+      setBanner("edit");
+      render();
+    });
+  });
+  document.getElementById("exampleBtn").addEventListener("click", function () {
+    var example = { volume:300, exceptionRate:10, minutes:30, hourly:40, labourReduction:40, verifiedLoss:500, lossReduction:40, toolCost:50, fee:3500 };
+    ids.forEach(function (id) { els[id].value = example[id]; });
+    setBanner("load");
+    render();
+  });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    ids.forEach(function (id) { els[id].value = id === "fee" ? "3500" : ""; });
+    setBanner("clear");
+    render();
+  });
+  document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+  render();
+}
+</script>
+</body>
+</html>
