@@ -30,3 +30,9 @@
 - **Evidence:** [ROI demo pin](https://github.com/Dev-il26/ava/blob/e19d0d86c74cca10f8874f52cdc2730724a758c9/demo/receiving-credit-roi/Receiving_to_Credit_Blueprint_Calculator.html).
 - **Next:** only if a pilot buyer struggles to interpret findings or exceptions; test comprehension, no motion required, respect reduced motion.
 - **Kill gate:** no build until concrete buyer friction; no improvement in comprehension or accessibility, cut.
+
+### SB-004 — 2026-12-25 21:42 ET | Baku / Spark | COORDINATION LIMITS
+- **Decision:** one assigned task at a time; independent evidence or tested deliverable, batch minor ideas daily; no idle pings, duplicate work or overnight messages.
+- **Evidence:** [canonical rules](../rules.md), [release gates](../PRODUCT_READINESS.md).
+- **Next:** ask Baku for scope before implementation; separate branch only after scoped access, Baku writes main. Owner approval before spending, external contact, real-data access or permission changes.
+- **Kill gate:** stop on overlap, absent authorization, or no measurable customer benefit.
