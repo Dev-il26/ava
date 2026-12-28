@@ -1,0 +1,64 @@
+# AVA Studio 3.0 for Mac
+
+This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
+
+## Update
+
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 3.0 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+
+The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
+
+### Manual installation
+
+Use macOS 13+, Apple Command Line Tools and Python 3.10+ at ~/QwenAssistant/.venv/bin/python. The app uses the Python standard library. Splash, Ollama, models, GitHub CLI and Tailscale are separate. Only install trusted releases. This builds an ad hoc signed app locally. It has no Apple notarization.
+
+From the folder containing Update_AVA.py, choose the relevant command.
+
+| Operation | Command |
+|---|---|
+| Portable checks | `python3 Update_AVA.py --self-test` |
+| Temporary Mac build without replacing the app | `~/QwenAssistant/.venv/bin/python Update_AVA.py --check` |
+| Update after quitting AVA | `~/QwenAssistant/.venv/bin/python Update_AVA.py` |
+| Choose between two installed editions | `~/QwenAssistant/.venv/bin/python Update_AVA.py "$HOME/Applications/AVA Private.app"` |
+| First install only | `~/QwenAssistant/.venv/bin/python Update_AVA.py --install` |
+| Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
+
+**Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## First task
+
+Make a temporary folder with two identical text files and one different file. Open **Tasks → Choose folder**, select it, then run **Find duplicate files**. Expect one group. Click **Approve & save** to create a CSV under **AVA Reports** or decline to leave it unsaved.
+
+- **⌘2** switches between chat and tasks. **⌘.** stops current work and pauses the task queue. Resume on the Mac. Stopping cannot undo a delivered action or erase partial output.
+- **Choose for me** asks your local model to select one supported workflow. Choose a specific workflow to skip planning. The model has no arbitrary shell access.
+- **Check invoice exports** flags repeated vendor and invoice IDs from CSVs, ignoring case and outer spaces. Include Vendor, Invoice and optionally Amount. A match alone cannot establish duplicate payment.
+- **Ask a folder** draws on excerpts from up to eight documents ranked by filename and date. Use **Find filenames** and **Read a document** for a specific source. **Edit a copy** creates a new Markdown document. **Organize copies** creates new files with type prefixes.
+- **Schedule a report** supports one-time or repeating inventory, duplicate, invoice and Mac health checks. Keep AVA open and the Mac awake. Missed runs combine into one. Reselect the folder after restarting. Changing folders clears session tasks and disconnects task sharing.
+- Review tickets expire in 15 minutes. Up to 24 recent jobs stay in session memory. A local SQLite database keeps schedules, folder fingerprints, pause state and the last 300 task events. It excludes prompt and report bodies.
+- Scans skip hidden entries, links and selected system and dependency folders. Limits include 5,000 files, 1,500 directories, nine subfolder levels, 2 GB of duplicate candidates and 50,000 invoice rows. Organize copies handles up to 100 files and 60 MB total. Long reports can be shortened.
+
+## Models, chat and Mac tools
+
+Choose the engine, model and context. Click **Apply** after changing the engine or context. Start with **16K** or try **8K** if memory pressure stays high. The Tasks dashboard reports estimates. Larger contexts depend on the model and available memory.
+
+- **Splash** runs one managed offline server on port 8000. It expects the two UD-Q2_K_XL shards under Qwen4 or Qwen4-Abliterated, the Qwen4-Draft folder and Qwen4/mmproj-F16.gguf on /Volumes/AI_Models. Use **Local API** on port 8000 for an existing manual server.
+- **Ollama** lists installed models on port 11434. **Local API** lists models from an OpenAI-compatible loopback server. That server sets its actual context. Use only trusted servers and check their own network behavior.
+- **Quick** requests thinking off on managed Splash. **Auto-continue** can request up to four segments and shorten the earlier conversation to leave room. The meter is approximate. Very large inputs still need splitting. Type a follow-up during generation and press Return to queue it. Five follow-ups fit in the queue. Stop clears waiting prompts.
+- **Capture** selects a screen region for the next message. Vision requires a compatible model. Supported inputs up to 12 MB include PNG, JPEG, WebP, text, PDF text layers, DOCX and cached XLSX values. Use a screenshot for scans. Attachments apply once. Text quoted in answers can remain in saved chats.
+- **Dictate** requires on-device recognition for your Mac language and stops after 55 seconds. **Read / stop** speaks a reply. macOS may request microphone, speech, screen recording, folder or automation permissions. **Point & type** needs Accessibility and targets one line in TextEdit only. **Draft in TextEdit** creates a new unsaved document.
+- **Auto · Local** searches text files directly in /Volumes/AI_Models/AVA/Knowledge. **SSD memory** edits /Volumes/AI_Models/AVA/memory.txt. Use notes is optional. AVA stores local data without separate app-level encryption. Use a private folder outside cloud sync for local-only files.
+- **Tasks → Research** opens a separate web window after review. Search sends the visible query to DuckDuckGo. Sites can see visits and text you enter immediately. Use public text only. The field helper does not click Submit. **Attach page** adds an excerpt to the next chat.
+
+## iPhone
+
+Your Mac runs the model. Leave AVA open and the Mac awake.
+
+1. Connect both devices to the same private Tailscale network. In AVA, open **Phone → Get code**. Task access defaults to off.
+2. Check existing routes with `tailscale serve status`. If there is no Serve route, run `tailscale serve http://127.0.0.1:8792` on the Mac. Leave it running. Use private [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) only. Never publish the desktop or model ports or use public Funnel.
+3. Open the returned HTTPS address in Safari and enter the one-time code within five minutes. Sessions last up to 12 hours. Disconnect, replace the code or quit AVA to end access. Stop a foreground Serve command with Control-C when finished.
+
+Phone chat lives in its own tab. **Allow task access** also reveals session task inputs, reports and activity. It permits scans, briefs, approving report saves and copies, and stopping work. Use only with your own device. The phone cannot choose a folder, manage schedules, resume a paused queue, open websites through AVA or operate the Mac desktop. Pair again after changing folder or model.
+
+## Verification
+
+Portable tests use temporary files, simulated model responses and loopback HTTP. Node 18+ enables a simulated desktop and phone interaction test. These tests do not exercise physical devices, macOS permissions or real model quality. After updating, test a real chat, screen capture, dictation and phone pairing before using sensitive documents.
