@@ -1,10 +1,10 @@
-# AVA Studio 3.0 for Mac
+# AVA Studio 3.1 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 3.0 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 3.1 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -46,7 +46,7 @@ Choose the engine, model and context. Click **Apply** after changing the engine 
 - **Quick** requests thinking off on managed Splash. **Auto-continue** can request up to four segments and shorten the earlier conversation to leave room. The meter is approximate. Very large inputs still need splitting. Type a follow-up during generation and press Return to queue it. Five follow-ups fit in the queue. Stop clears waiting prompts.
 - **Capture** selects a screen region for the next message. Vision requires a compatible model. Supported inputs up to 12 MB include PNG, JPEG, WebP, text, PDF text layers, DOCX and cached XLSX values. Use a screenshot for scans. Attachments apply once. Text quoted in answers can remain in saved chats.
 - **Dictate** requires on-device recognition for your Mac language and stops after 55 seconds. **Read / stop** speaks a reply. macOS may request microphone, speech, screen recording, folder or automation permissions. **Point & type** needs Accessibility and targets one line in TextEdit only. **Draft in TextEdit** creates a new unsaved document.
-- **Auto · Local** searches text files directly in /Volumes/AI_Models/AVA/Knowledge. **SSD memory** edits /Volumes/AI_Models/AVA/memory.txt. Use notes is optional. AVA stores local data without separate app-level encryption. Use a private folder outside cloud sync for local-only files.
+- **Auto** uses keyword rules on the current desktop question. Time-sensitive requests may send terms from that question to DuckDuckGo, Bing and Google News in sequence until results arrive. Ordinary questions use local knowledge in /Volumes/AI_Models/AVA/Knowledge. **Web** sends the current short public question. **Offline** persists and disables chat searches. Choose Offline before entering private information because keyword filters can miss it. Attachments, saved notes and prior messages are excluded from search requests. Source links open after confirmation. Results are snippets, not verified full articles. Phone chat remains local. **SSD memory** edits /Volumes/AI_Models/AVA/memory.txt. Use notes is optional. AVA stores local data without separate app-level encryption. Use a private folder outside cloud sync for local-only files.
 - **Tasks → Research** opens a separate web window after review. Search sends the visible query to DuckDuckGo. Sites can see visits and text you enter immediately. Use public text only. The field helper does not click Submit. **Attach page** adds an excerpt to the next chat.
 
 ## iPhone
