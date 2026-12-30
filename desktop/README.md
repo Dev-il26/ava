@@ -1,10 +1,10 @@
-# AVA Studio 4.2 for Mac
+# AVA Studio 4.3 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.2 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.3 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore, tests native PDF pagination and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -24,6 +24,10 @@ From the folder containing Update_AVA.py, choose the relevant command.
 | Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
 
 **Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## 4.3 changes
+
+Auto-continue is on by default and respects your saved switch. For new replies, AVA keeps generating after output limits without the four-part cutoff. It saves progress at desktop segment boundaries and stops on completion, Stop, empty output, detected repetition or errors. After an hour it pauses at the next output limit. Manual Continue remains available. Earlier conversation can fall outside the model context during long runs.
 
 ## 4.2 changes
 
@@ -73,7 +77,7 @@ Open **Settings → Models** to choose the engine, model and context. Click **Ap
 
 - **Splash** runs one managed offline server on port 8000. It expects the two UD-Q2_K_XL shards under Qwen4 or Qwen4-Abliterated, the Qwen4-Draft folder and Qwen4/mmproj-F16.gguf on /Volumes/AI_Models. Use **Local API** on port 8000 for an existing manual server.
 - **Ollama** lists installed models on port 11434. **Local API** lists models from an OpenAI-compatible loopback server. That server sets its actual context. Use only trusted servers and check their own network behavior.
-- **Quick** requests thinking off on managed Splash. **Auto-continue** can request up to four segments and shorten the earlier conversation to leave room. The meter is approximate. Very large inputs still need splitting. Type a follow-up during generation and press Return to queue it. Five follow-ups fit in the queue. Stop clears waiting prompts.
+- **Quick** requests thinking off on managed Splash. **Auto-continue** can request additional segments and shorten the earlier conversation to leave room. The meter is approximate. Very large inputs still need splitting. Type a follow-up during generation and press Return to queue it. Five follow-ups fit in the queue. Stop clears waiting prompts.
 - **Capture** selects a screen region for the next message. Vision requires a compatible model. Supported inputs up to 12 MB include PNG, JPEG, WebP, text, PDF text layers, DOCX and cached XLSX values. Use a screenshot for scans. Attachments apply once. Text quoted in answers can remain in saved chats.
 - **Dictate** requires on-device recognition for your Mac language and stops after 55 seconds. **Read / stop** speaks a reply. macOS may request microphone, speech, screen recording, folder or automation permissions. **Point & type** needs Accessibility and targets one line in TextEdit only. **Draft in TextEdit** creates a new unsaved document.
 - **Auto web** uses the current message only for planning. A short ambiguous question can be classified by your local model. **Web on** can send a short public question directly. Both modes can send public phrases to DuckDuckGo, Bing or Google News, city names or city-center coordinates to Open-Meteo, US city-center points to the National Weather Service and a fixed exchange-rate request to the Bank of Canada. Providers see your connection. No device GPS is requested. Long prompts are processed locally to extract public topics. Filters can miss sensitive data. Choose **Offline** before typing private details. Attachments, voice mode and phone chat skip web lookups. Prior chats, notes and recalled questions stay out of provider requests.
