@@ -1,9 +1,9 @@
-# AVA release 3.1
+# AVA release 3.2
 """AVA Studio for macOS. Run with --help for build and inspection options."""
 import base64, plistlib, subprocess as sp, sys, tempfile, os, datetime
 from pathlib import Path
 
-VERSION='3.1'
+VERSION='3.2'
 known={'AVA Private':'local.dev.ava.private','AVA Studio':'local.dev.ava.studio'}
 def identify(path):
     if path.is_symlink() or path.stem not in known or path.suffix!='.app':raise ValueError('Unrecognized AVA app')
@@ -93,7 +93,7 @@ def install():
         exe=contents/'MacOS/AVAStudio'
         unpack(res,name)
         exe.parent.mkdir()
-        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='31',
+        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='32',
             NSMicrophoneUsageDescription='Dictate messages on this Mac when you press Dictate.',
             NSSpeechRecognitionUsageDescription='Convert voice to text using on-device speech recognition.',
             NSAppleEventsUsageDescription='Create a new TextEdit draft after your approval.',
@@ -107,7 +107,7 @@ def install():
         # A failed native build, JavaScript check or local storage smoke test cannot replace the old app.
         sp.run([python,'-I','-B','-c',PREFLIGHT,res,exe],check=True,timeout=60,cwd=folder)
         if check:
-            print('AVA 3.1 native build and preflight passed. No app installed.');return
+            print('AVA 3.2 native build and preflight passed. No app installed.');return
         if fresh:
             if dest.exists() or dest.is_symlink():raise ValueError('An app already exists at the destination.')
             stage.rename(dest)
@@ -742,6 +742,46 @@ from urllib.parse import quote_plus,parse_qs
 import xml.etree.ElementTree as ET
 import html
 
+from fractions import Fraction
+from decimal import Decimal,localcontext
+import ast,operator
+
+def calculate(q):
+    """Bounded arithmetic with exact rational intermediates. Never execute input."""
+    q=q.strip()
+    explicit=q.lower().startswith('/calc ') or q.startswith('=')
+    s=(q[6:] if q.lower().startswith('/calc ') else q[1:] if q.startswith('=') else q).strip()
+    s=re.sub(r'^(what is|calculate|compute)\s+', '',s,flags=re.I).rstrip('?').strip()
+    s=s.translate(str.maketrans('×÷−^','*/-^')).replace('^','**')
+    if not explicit and (not re.fullmatch(r'[0-9.()+*/% -]+(?:of [0-9.]+)?',s) or not re.search(r'[+*/%]|\d\s*-',s)):return None
+    if len(s)>256:raise ValueError('Limit calculations to 256 characters.')
+    s=re.sub(r'(\d+(?:\.\d+)?)\s*%\s*of\s*',r'(\1/100)*',s,flags=re.I)
+    if not re.fullmatch(r'[0-9.()+*/ -]+',s) or '//' in s:raise ValueError('Use arithmetic only. For percentages try 13% of 250.')
+    try:
+        root=ast.parse(s,mode='eval')
+        if sum(1 for _ in ast.walk(root))>100:raise ValueError('Split this calculation into smaller parts.')
+        def visit(n):
+            if isinstance(n,ast.Constant) and type(n.value) in (float,int):
+                return Fraction(ast.get_source_segment(s,n))
+            if isinstance(n,ast.UnaryOp) and isinstance(n.op,(ast.UAdd,ast.USub)):
+                return visit(n.operand)*(-1 if isinstance(n.op,ast.USub) else 1)
+            if isinstance(n,ast.BinOp):
+                a,b=visit(n.left),visit(n.right)
+                if isinstance(n.op,ast.Pow) and (b.denominator!=1 or abs(b)>32):
+                    raise ValueError('Use integer exponents between -32 and 32.')
+                result={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Pow:operator.pow}[type(n.op)](a,b)
+                if max(result.numerator.bit_length(),result.denominator.bit_length())>2048:raise ValueError('Result too large.')
+                return result
+            raise ValueError('Unsupported arithmetic.')
+        x=visit(root.body)
+    except ZeroDivisionError:raise ValueError('Cannot divide by zero.') from None
+    except (SyntaxError,KeyError):raise ValueError('Check the arithmetic expression.') from None
+    with localcontext() as ctx:
+        ctx.prec=28
+        value=Decimal(x.numerator)/Decimal(x.denominator)
+        return str(value) if Fraction(value)==x else f'≈ {value} (exactly {x})'
+
+
 def route(d):
     q=d['q'].strip()
     mode=d.get('lookup')
@@ -1206,6 +1246,11 @@ class App(BaseHTTPRequestHandler):
                             pairing({'off':True})
                     return self.emit(ids=ids)
                 if self.path!='/ask':raise ValueError('Unknown operation')
+                if not d.get('image') and not d.get('doc'):
+                    result=calculate(d['q'])
+                    if result is not None:
+                        self.emit(text=result,notice='Local calculator · No model or web request')
+                        return self.emit(done=True)
                 validate(d)
                 query=route(d)
                 sources=lookup(query,self.emit,control) if query else []
@@ -1920,7 +1965,7 @@ footer{padding:10px 0 13px}.box{padding:12px 14px;background:#1c1e29;border:1px 
 <footer><div class=box><div class=row><img hidden id=preview><button hidden id=removeFile></button></div>
 
 <div id=nextPrompts hidden><div class=row><span id=queuedCount></span><button id=discardQueue>Clear queue</button></div><div id=waitList></div></div>
-<textarea rows=2 id=msg placeholder="Message AVA, paste a screenshot or drop a file…"></textarea>
+<textarea rows=2 id=msg placeholder="Message AVA, drop a file or type /calc 13% of 250…"></textarea>
 <div class=row><input hidden type=file id=file accept="image/jpeg,image/png,image/webp,.txt,.md,.csv,.json,.pdf,.docx,.xlsx,.tsv,.log,.py,.js,.html,.css"><button id=attach>＋ Attach</button><button id=capture title="Select a region for the next message">Capture</button><button id=mic title="Dictate on this Mac">Dictate</button><select id=web aria-label="Search mode"><option value=auto>Auto</option><option value=offline>Offline</option><option value=web>Web</option></select><select id=mode><option value=none>Quick</option><option value=high>Think</option></select><button id=nextPrompt hidden>Queue ↑</button><button id=send>Send ↑</button></div></div>
 <small id=note></small></footer></main>
 <template id=welcome><div id=welcomeCard><div style="text-align:center">
@@ -2015,7 +2060,7 @@ if(busy){resetQueue();localPost('stop').catch(()=>{});return ctrl.abort()}
 if(dictating)native('micOff');
 let q=$('msg').value.trim(),search=true,lookup=$('web').value;
 if(!q)return $('msg').focus();
-if(!settings.model||JSON.stringify(config())!==JSON.stringify({engine:settings.engine,port:settings.port,ctx:settings.ctx,profile:settings.profile})||!$('models').value)return alert('Click Apply to connect first.');let body={...settings,q,search,lookup,mode:$('mode').value,auto:$('auto24').checked,memory:$('use24').checked,history:c.items.map(({role,text})=>({role,text})),...attachment};
+if(!(!attachment&&/^(?:=|\/calc )/i.test(q))&&(!settings.model||JSON.stringify(config())!==JSON.stringify({engine:settings.engine,port:settings.port,ctx:settings.ctx,profile:settings.profile})||!$('models').value))return alert('Click Apply to connect first.');let body={...settings,q,search,lookup,mode:$('mode').value,auto:$('auto24').checked,memory:$('use24').checked,history:c.items.map(({role,text})=>({role,text})),...attachment};
 let success=false;ctrl=new AbortController();lock(true);let started=Date.now(),a={role:'assistant',text:'',mode:body.mode==='none'?'Quick':'Think'};
 c.items.push({role:'user',text:q,file:attachment?.name},a);db=[c,...db.filter(x=>x!==c)];clearFile();$('msg').value=savedDraft;savedDraft='';$('msg').oninput();render();$('note').textContent='Checking local knowledge…';
 let base=0,offset=0,segment=1,compressed=0,first=0,bytes=0,lastSave=0;
@@ -2278,7 +2323,7 @@ $('send').onclick=async()=>{
 }
 </style>
 <div id=work hidden aria-label="Task workspace" role=dialog aria-modal=true>
-<div class="line bar"><button id=backChat class=quiet>‹ Chat</button><b class=tagline>◈ AVA &nbsp; / &nbsp; 3.1</b><span class=stretch></span><span id=queueState class=teal></span><button class=stop id=halt title="Stop chat, task queue and scheduled work">■ Stop all</button></div>
+<div class="line bar"><button id=backChat class=quiet>‹ Chat</button><b class=tagline>◈ AVA &nbsp; / &nbsp; 3.2</b><span class=stretch></span><span id=queueState class=teal></span><button class=stop id=halt title="Stop chat, task queue and scheduled work">■ Stop all</button></div>
 <div class=wrap>
 <div id=error30 hidden role=alert></div>
 <div class=line><div class=stretch><div class=tagline>ON YOUR MAC</div><h2>Tasks</h2></div><button id=resume class=go hidden>Resume tasks</button></div>
@@ -2938,6 +2983,21 @@ class SearchTests(unittest.TestCase):
         with patch.object(a.local,'open',side_effect=TimeoutError()) as op:
             self.assertEqual(a.lookup('Canada',lambda **kw:None,type("Control",(),{"event":threading.Event()})()),[])
             self.assertEqual(op.call_count,3)
+
+class Calculator(unittest.TestCase):
+    def test_cost(self):
+        self.assertEqual(a.calculate('90×4 + 30×8 + 80×4 + 100×3'),'1220')
+    def test_percent(self):
+        self.assertEqual(a.calculate('/calc 13% of 250'),'32.5')
+    def test_exact(self):
+        self.assertEqual(a.calculate('0.1+0.2'),'0.3')
+        self.assertIn('1/3',a.calculate('1/3'))
+        self.assertEqual(a.calculate('= (2+3)^2'),'25')
+    def test_block(self):
+        for expr in ['= 1/0','= 2^9999','/calc open(1)','/calc 1+2j','= '+'2'*300]:
+            with self.assertRaises(ValueError):a.calculate(expr)
+    def test_regular(self):
+        self.assertIsNone(a.calculate('latest Tesla news'))
 
 if __name__=='__main__':unittest.main()
 ''',
