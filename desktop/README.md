@@ -1,10 +1,10 @@
-# AVA Studio 4.4 for Mac
+# AVA Studio 4.5 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.4 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.5 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore, tests native PDF pagination and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -24,6 +24,37 @@ From the folder containing Update_AVA.py, choose the relevant command.
 | Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
 
 **Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## 4.5 · Local work and supplier review
+
+Open **Tasks** with ⌘2. The new workflows are Mac-only. A linked phone cannot view or approve these jobs. A phone with shared task access still has the existing folder tools. Keep sharing off for sensitive folders.
+
+### Reconcile a supplier statement
+
+**Invoice review → Try sample audit** uses fictional records and works without a model. Expect four flags, including a repeated charge, a missing credit and two discrepancies for one invoice. Flags can overlap. Never sum them as recovered cash.
+
+For your own review, choose a dedicated folder with one period of UTF-8 CSV or TSV exports. Use one row per invoice, credit note or statement posting. Give each document and its statement posting the same vendor, reference and three-letter currency. The following CSV shows a matched charge and credit.
+
+```csv
+Vendor,Type,Reference,Amount,Currency,Subtotal,Tax
+Example,invoice,INV-001,113.00,CAD,100.00,13.00
+Example,credit,CN-002,10.00,CAD,,
+Example,statement,INV-001,113.00,CAD,,
+Example,statement,CN-002,-10.00,CAD,,
+```
+
+- Choose **Invoice review → Run task**. This reads all CSV and TSV exports within the folder scope. Use positive charges and negative credits on statements, or explicitly label the rows charge and statement credit. Amounts take up to two decimal places without symbols or thousands separators. Supply both subtotal and tax or leave both empty.
+- The report compares amounts using exact decimals and groups by currency, charge or credit, vendor and reference. Vendor and reference ignore case and surrounding spaces. Leading zeroes matter. The review excludes invalid rows and flags coverage gaps. Confirm payment timing, partial payments, tax treatment and overlapping exports manually. Limits are 100 exports, 12 MB each, 20 MB combined and 25,000 rows. Very long lists show a partial warning.
+- **Export report** opens the format picker. Approving a save creates a Markdown file in AVA Reports. Original files stay in place.
+- For a short PDF with text, XLSX or TXT, select **Draft ledger from a document** and enter a relative path. The local model drafts CSV from up to 5,500 characters. The model can omit or misread rows. Check every field and the document count. After saving, move only the verified CSV from AVA Reports into the input folder. Use a CSV export for large statements or scans without text.
+
+### Assign a small coding job
+
+**Local worker** queues one standalone Python script per assignment. Choose a folder first if you want to save the file. Try “Write a function that groups order totals by supplier and include two tests.” AVA sends the assignment to the selected local model, checks Python syntax and looks for two assert statements. It can retry once. This check does not establish that assertions run or pass.
+
+**Review & test** opens a copy in the Python runner. Review it before choosing **Run in Docker**. Edits in the runner stay separate. Approving a save writes the original preview under AVA Reports. The runner requires the local Docker image described below.
+
+**Local worker → Use GitHub issue** reads a single open issue number from private Dev-il26/ava using your Mac’s GitHub CLI. Only its title and body provide task context. There is no automatic polling or checkout. A separate approval sends the original preview to GitHub under ava-worker-results on a new ava-worker branch based on feature/desktop-updates. This may trigger repository workflows. It does not merge, update the release branch or close the issue. Review generated code for secrets and correctness before publishing. Keep the Mac awake with AVA open until completion.
 
 ## 4.4 changes
 
