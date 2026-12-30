@@ -1,9 +1,9 @@
-# AVA release 4.2
+# AVA release 4.3
 """AVA Studio for macOS. Run with --help for build and inspection options."""
 import base64, plistlib, subprocess as sp, sys, tempfile, os, datetime
 from pathlib import Path
 
-VERSION='4.2'
+VERSION='4.3'
 known={'AVA Private':'local.dev.ava.private','AVA Studio':'local.dev.ava.studio'}
 def identify(path):
     if path.is_symlink() or path.stem not in known or path.suffix!='.app':raise ValueError('Unrecognized AVA app')
@@ -94,7 +94,7 @@ def install():
         exe=contents/'MacOS/AVAStudio'
         unpack(res,name)
         exe.parent.mkdir()
-        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='42',
+        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='43',
             NSMicrophoneUsageDescription='Dictate messages on this Mac when you press Dictate.',
             NSSpeechRecognitionUsageDescription='Convert voice to text using on-device speech recognition.',
             NSAppleEventsUsageDescription='Create a new TextEdit draft after your approval.',
@@ -108,7 +108,7 @@ def install():
         # A failed native build, JavaScript check or local storage smoke test cannot replace the old app.
         sp.run([python,'-I','-B','-c',PREFLIGHT,res,exe],check=True,timeout=60,cwd=folder)
         if check:
-            print('AVA 4.2 native build and preflight passed. No app installed.');return
+            print('AVA 4.3 native build and preflight passed. No app installed.');return
         if fresh:
             if dest.exists() or dest.is_symlink():raise ValueError('An app already exists at the destination.')
             stage.rename(dest)
@@ -2447,7 +2447,10 @@ def answer(self,d,model,system,text):
     tail=''
     scale=1
     retried=False
-    for i in range(4):
+    started=time.monotonic()
+    seen=set()
+    i=0
+    while True:
         if getattr(self,'control',None):self.control.check()
         while True:
             msgs,budget,used,count=pack(d,system,text,tail,scale)
@@ -2493,10 +2496,20 @@ def answer(self,d,model,system,text):
                     break
                 self.emit(notice='Context full · Retrying with shorter history')
         if reason!='length':return self.emit(done=True)
-        if not out.chunk.strip() or tail.endswith(out.chunk) or i==3 or not d.get('auto',True):
-            return self.emit(done=True,notice='Output limit · Continue manually or try Quick mode')
+        if not d.get('auto',True):
+            return self.emit(done=True,notice='Output limit · Auto-continue off')
+        normalized=' '.join(out.chunk.split())
+        if not normalized:
+            return self.emit(done=True,notice='Paused · No new text received')
+        key=normalized[-800:]
+        if key in seen or tail.endswith(out.chunk) or (len(normalized)>=800 and key in normalized[:-800]):
+            return self.emit(done=True,notice='Paused · Repeated output detected')
+        seen.add(key)
+        if time.monotonic()-started>=3600:
+            return self.emit(done=True,notice='Paused after an hour · Continue to resume')
+        i+=1
         tail=(tail+out.chunk)[-65536:]
-        self.emit(notice='Continuing locally…')
+        self.emit(notice=f'Continuing locally · Part {i+1} · Stop anytime')
 
 def stream(self,d,model,messages,limit):
     kind=d['engine']
@@ -3562,7 +3575,7 @@ footer{padding:10px 0 13px}.box{padding:12px 14px;background:#1c1e29;border:1px 
 <div class=setting><label for=thinkCap>Splash Think budget</label><select id=thinkCap><option value=512>512 tokens</option><option value=1024 selected>1,024 tokens</option><option value=2048>2,048 tokens</option><option value=4096>4,096 tokens</option></select></div>
 <p>If Think reaches this approximate limit before answering, AVA retries once in Quick with the same sources.</p>
 <div class=setting><label for=temperature>Sampling temperature</label><select id=temperature><option value="">Model default</option><option value=0>0 · Precise</option><option value=0.3>0.3</option><option value=0.6>0.6</option><option value=0.8>0.8</option><option value=1>1.0</option><option value=1.2>1.2 · Varied</option></select></div>
-<label class=setting>Continue long answers<input id=auto24 type=checkbox checked></label>
+<label class=setting>Auto-continue long answers<input id=auto24 type=checkbox checked></label>
 <p>Older turns are shortened automatically. The complete chat stays on this Mac. Longer contexts can increase memory pressure.</p>
 <h3>Saved models</h3><button id=saveProfile>Save current setup</button><div id=presets></div>
 </div>
@@ -3838,7 +3851,7 @@ let base=0,offset=0,segment=1,compressed=0,first=0,bytes=0,lastSave=0;
 let timer=setInterval(()=>{let now=Date.now();metrics4(first,started,bytes,now);$('perf').textContent=((now-started)/1000).toFixed(1)+'s'+(first?' · ~'+(bytes/3/Math.max(1,(now-first)/1000)).toFixed(1)+' tok/s':' · Waiting');if(now-lastSave>5000){lastSave=now;try{localStorage.avaChats=JSON.stringify(db)}catch{}}},500);
 let p=$('chat').lastChild.querySelector('.body');
 try{let r=await fetch('/ask',{method:'POST',headers:{'X-AVA':window.avaKey,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});if(!r.ok)throw Error(await r.text());let buf='',done=false;
-let reader=r.body.getReader(),decoder=new TextDecoder();while(true){let part=await reader.read();if(part.done)break;buf+=decoder.decode(part.value,{stream:true});let lines=buf.split('\n');buf=lines.pop();for(let line of lines){let x=JSON.parse(line);if(x.actualRate)a.actualRate=x.actualRate;if(x.meter){base=x.meter;offset=bytes;segment=x.segment;compressed=x.compressed;meter24(base,body.ctx,compressed,segment)}if(x.plan){
+let reader=r.body.getReader(),decoder=new TextDecoder();while(true){let part=await reader.read();if(part.done)break;buf+=decoder.decode(part.value,{stream:true});let lines=buf.split('\n');buf=lines.pop();for(let line of lines){let x=JSON.parse(line);if(x.actualRate)a.actualRate=x.actualRate;if(x.meter){if(x.segment>segment)persist();base=x.meter;offset=bytes;segment=x.segment;compressed=x.compressed;meter24(base,body.ctx,compressed,segment)}if(x.plan){
     searchStart=Date.now();a.steps=x.plan.map(label=>({label,status:''}));
     liveResearch();orbPhase('Searching');$('log').scrollTop=$('log').scrollHeight
 }
@@ -4648,11 +4661,12 @@ class Chat(unittest.TestCase):
                     if len(calls)==1:raise ValueError('prompt exceeds the context window')
                     out.emit(text='section '+str(len(calls)))
                     if len(calls)==2:raise EOFError()
+                    if len(calls)==9:return 'stop'
                     self.assertIn('section 2',str(msgs))
                     return 'length'
                 with patch.object(a,'stream',fake):
                     a.answer(Sink(),dict(ctx=16384,mode='none',history=self.history,memory=auto,auto=auto),'m','sys','q')
-                self.assertEqual(len(calls),5 if auto else 2)
+                self.assertEqual(len(calls),9 if auto else 2)
                 self.assertTrue(events[-1]['done'])
     def test_technical_lookup(self):
         d=dict(q='My hardware M4 16 GB. 13–16 tokens/sec. Research how Splash, llama.cpp and MLX work. Use live internet sources.\n- Full offline operation\n- 25 tokens/sec',lookup='auto')
@@ -4673,6 +4687,18 @@ class Chat(unittest.TestCase):
             a.answer(Sink(),dict(ctx=16384,mode='high',engine='splash',thinkCap=512,history=[]),'m','sys','q')
         self.assertEqual(modes,['high','none'])
         self.assertEqual([e['text'] for e in events if 'text' in e],['answer'])
+    def test_continue_guards(self):
+        events=[]
+        class Sink:
+            def emit(self,**kw):events.append(kw)
+        def fake(out,*args):
+            out.emit(text='same')
+            return 'length'
+        for times,count in [([0,1],2),([0,3601],1)]:
+            with patch.object(a,'stream',side_effect=fake) as stream,patch.object(a.time,'monotonic',side_effect=times):
+                a.answer(Sink(),dict(ctx=16384,mode='none',history=[]),'m','sys','q')
+                self.assertEqual(stream.call_count,count)
+                self.assertIn('Paused',events[-1]['notice'])
     def test_splash_profiles(self):
         with patch.object(Path,'is_mount',return_value=True),patch.object(Path,'is_file',return_value=True),patch.object(a.shutil,'which',return_value='splash'),patch.object(a.sp,'Popen') as pop,patch.object(a,'models',side_effect=[ConnectionRefusedError(),['a'],['b']]):
             pop.return_value.poll.return_value=None
