@@ -1,10 +1,10 @@
-# AVA Studio 4.1 for Mac
+# AVA Studio 4.2 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.1 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.2 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore, tests native PDF pagination and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -24,6 +24,11 @@ From the folder containing Update_AVA.py, choose the relevant command.
 | Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
 
 **Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## 4.2 changes
+
+- Splash Think has a configurable estimated reasoning budget in Models. AVA estimates separate reasoning events by byte length without displaying or saving them. Servers that hide reasoning still get a total output limit. When Think returns empty, Quick gets a fresh generation budget with the original prompt and sources. This adds one local request and does not repeat the web lookup.
+- Explicit inference research can use fixed software queries for Splash, llama.cpp, MLX and Apple Silicon even with throughput units and an offline-operation feature requirement. Offline mode, voice and attachments still block lookup. Check the source list before relying on results.
 
 ## 4.1 changes
 
