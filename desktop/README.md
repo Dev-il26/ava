@@ -1,10 +1,10 @@
-# AVA Studio 4.3 for Mac
+# AVA Studio 4.4 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.3 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 4.4 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore, tests native PDF pagination and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -24,6 +24,15 @@ From the folder containing Update_AVA.py, choose the relevant command.
 | Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
 
 **Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## 4.4 changes
+
+- The Mac keeps the original request during automatic continuation. Manual Continue restores the last assignment and the available answer tail locally without searching old chats online. Use **Reuse prompt** on the original message for fresh research. Reattach any files. Larger context windows keep more recent text, but earlier details can still drop out.
+- Settings → Memory & web → Project note pins up to 900 characters to this chat on the Mac. The note itself is excluded from exports, automatic recall and search queries. An answer may quote it.
+- For sequential numbered assignments of 3 to 24 items, expand the progress summary below the answer. Seen headings are a navigation aid, not proof of task completion. Detected restarts and near-duplicate paragraphs pause generation. Reworded repetitions can slip through. The model's own stop still ends generation.
+- Common explicit word limits such as “within 5,000 words” and “in 50–70 words” cap output at the upper bound across parts. Counting uses whitespace, including code. This can cut off a reply. Minimums are not guaranteed. Follow up with a separate request to expand.
+- A local check flags discrepancies in standalone numeric equations and common MB/GB transfer-time examples with decimal units, outside code fences. It checks at most 100 recognized calculations and shows up to five flags, including in exports. It cannot verify assumptions or arbitrary math and never runs generated code.
+- The Auto Web planner handles technical context and latency terms in explicit inference-engine research using fixed public queries. Offline mode and sensitive inputs still block lookup. Availability and relevance of live results depend on providers.
 
 ## 4.3 changes
 
