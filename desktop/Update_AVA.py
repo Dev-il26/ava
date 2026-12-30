@@ -1,9 +1,9 @@
-# AVA release 4.1
+# AVA release 4.2
 """AVA Studio for macOS. Run with --help for build and inspection options."""
 import base64, plistlib, subprocess as sp, sys, tempfile, os, datetime
 from pathlib import Path
 
-VERSION='4.1'
+VERSION='4.2'
 known={'AVA Private':'local.dev.ava.private','AVA Studio':'local.dev.ava.studio'}
 def identify(path):
     if path.is_symlink() or path.stem not in known or path.suffix!='.app':raise ValueError('Unrecognized AVA app')
@@ -94,7 +94,7 @@ def install():
         exe=contents/'MacOS/AVAStudio'
         unpack(res,name)
         exe.parent.mkdir()
-        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='41',
+        info.update(CFBundleShortVersionString=VERSION,CFBundleVersion='42',
             NSMicrophoneUsageDescription='Dictate messages on this Mac when you press Dictate.',
             NSSpeechRecognitionUsageDescription='Convert voice to text using on-device speech recognition.',
             NSAppleEventsUsageDescription='Create a new TextEdit draft after your approval.',
@@ -108,7 +108,7 @@ def install():
         # A failed native build, JavaScript check or local storage smoke test cannot replace the old app.
         sp.run([python,'-I','-B','-c',PREFLIGHT,res,exe],check=True,timeout=60,cwd=folder)
         if check:
-            print('AVA 4.1 native build and preflight passed. No app installed.');return
+            print('AVA 4.2 native build and preflight passed. No app installed.');return
         if fresh:
             if dest.exists() or dest.is_symlink():raise ValueError('An app already exists at the destination.')
             stage.rename(dest)
@@ -747,7 +747,7 @@ def read_page(url,query,check,deadline,limit=1600):
         c=PinnedHTTPS(host,443,timeout=max(.15,min(3,deadline-time.monotonic())),context=ssl.create_default_context())
         c.ip=ip
         try:
-            c.request('GET',path,headers={'User-Agent':'AVAStudio/4.1 (article reader)','Accept':'text/html','Accept-Encoding':'identity','Connection':'close'})
+            c.request('GET',path,headers={'User-Agent':'AVAStudio/4.2 (article reader)','Accept':'text/html','Accept-Encoding':'identity','Connection':'close'})
             with c.getresponse() as r:
                 if r.status in (301,302,303,307,308):
                     url=urljoin(url,r.getheader('Location',''));continue
@@ -862,8 +862,19 @@ class Job:
     domain:str=''
 
 def plan(d,decide=None):
-    if blocked(d):return []
     q=d['q'].strip()
+    # Only fixed, public software topics can use this narrow technical vocabulary exception.
+    if re.search(r'(?i)\b(?:research how|use live internet sources|search the web for|research online)\b',q) and re.search(r'(?i)\b(?:inference|llama\.cpp|apple silicon)\b',q):
+        technical=re.sub(r'(?i)\btokens?\s*(?:/\s*s(?:ec(?:ond)?)?s?|per second)\b','throughput',q)
+        technical=re.sub(r'(?im)^\s*[-*]\s*full offline operation[. ]*$','',technical)
+        if not blocked(dict(d,q=technical)) and not re.search(r"(?i)\b(?:don['’]?t|never|no|do not|avoid)\s+(?:research|browse|go online|look up)",q):
+            topics=[(r'splash','Splash inference engine Apple Silicon SSD experts'),
+                    (r'llama\.cpp','llama.cpp Metal inference GitHub ggml'),
+                    (r'mlx','Apple MLX inference GitHub mlx-lm'),
+                    (r'apple silicon','Apple Silicon Metal unified memory developer documentation')]
+            fixed=[Job(key) for pattern,key in topics if re.search(r'\b'+pattern+r'\b',q,re.I)]
+            if fixed:return fixed
+    if blocked(d):return []
     web=d.get('lookup')=='web'
     if not web and COMPOSE.search(q) and not re.search(r'\b(?:search online|web search|research|live internet|look up)\b',q,re.I):return []
     jobs=[]
@@ -1045,7 +1056,7 @@ POINTS=[
  Place('Brooklyn','NY','US',40.6501,-73.9496,'America/New_York'),
  Place('Manhattan','NY','US',40.7831,-73.9712,'America/New_York'),
  Place('Bronx','NY','US',40.8448,-73.8648,'America/New_York'),
- Place('Staten Island','NY','US',40.5795,-74.1502,'America/New_York'),
+ Place('Staten Island','NY','US',40.5795,-74.2502,'America/New_York'),
  Place('New York City','NY','US',40.7128,-74.006,'America/New_York'),
  Place('Albany','NY','US',42.6526,-73.7562,'America/New_York'),
  Place('Syracuse','NY','US',43.0481,-76.1474,'America/New_York'),
@@ -1119,7 +1130,7 @@ def fetch(opener,url,check,deadline):
     check()
     remaining=deadline-time.monotonic()
     if remaining<=0:raise TimeoutError()
-    req=Request(url,headers={'User-Agent':'AVAStudio/4.1 (local desktop public data client)',
+    req=Request(url,headers={'User-Agent':'AVAStudio/4.2 (local desktop public data client)',
                             'Accept':'application/geo+json, application/json','Accept-Encoding':'identity'})
     with opener.open(req,timeout=min(6,remaining)) as r:
         raw=r.read(700001)
@@ -2449,7 +2460,18 @@ def answer(self,d,model,system,text):
                     self.emit(**kw)
             out=Relay()
             try:
+                thinking=d.get('mode')=='high' and d.get('engine')=='splash'
+                cap=d.get('thinkCap',1024)
+                if cap not in (512,1024,2048,4096):cap=1024
+                if thinking:
+                    out.thinkLimit=min(cap,budget)
+                    self.emit(notice=f'Thinking · {out.thinkLimit} token budget')
                 reason=stream(out,d,model,msgs,budget)
+                if thinking and not out.chunk.strip() and reason in ('length','stop','think_limit'):
+                    if out.control:out.control.check()
+                    d=dict(d,mode='none')
+                    self.emit(quickRetry=True,notice='No visible answer yet · Retrying in Quick')
+                    continue
                 break
             except (http.client.IncompleteRead,ConnectionError,http.client.RemoteDisconnected,TimeoutError,EOFError) as error:
                 if out.control:out.control.check()
@@ -2487,7 +2509,9 @@ def stream(self,d,model,messages,limit):
         if 'qwen3' in model.lower():opts['think']=d['mode']=='high'
     else:
         opts['max_tokens']=limit
-        if kind=='splash':opts['reasoning_effort']=d['mode']
+        if kind=='splash':
+            opts['reasoning_effort']=d['mode']
+            if getattr(self,'thinkLimit',0):opts['max_tokens']=min(limit,self.thinkLimit+1024)
     temp=d.get('temperature')
     if type(temp) in (int,float) and 0<=temp<=1.5:
         (opts['options'] if kind=='ollama' else opts)['temperature']=temp
@@ -2507,6 +2531,8 @@ def stream(self,d,model,messages,limit):
         if self.control:self.control.conn=None
 
 def relay_lines(self,kind,r):
+    hidden=reported=0
+    visible=False
     for line in r:
         if self.control:self.control.check()
         if kind=='ollama':
@@ -2523,8 +2549,20 @@ def relay_lines(self,kind,r):
             x=json.loads(line[5:])
             if x.get('error'):raise ValueError(str(x['error']))
             for choice in x.get('choices',[]):
-                part=choice.get('delta',{}).get('content')
-                if part:self.emit(text=part)
+                delta=choice.get('delta') or {}
+                part=delta.get('content')
+                if part:
+                    visible=visible or bool(part.strip())
+                    self.emit(text=part)
+                thought=delta.get('reasoning_content') or delta.get('reasoning')
+                limit=getattr(self,'thinkLimit',0)
+                if limit and not visible and isinstance(thought,str) and thought:
+                    hidden+=len(thought.encode())
+                    count=(hidden+2)//3
+                    if count-reported>=64:
+                        reported=count
+                        self.emit(notice=f'Thinking · ~{count} / {limit} tokens')
+                    if count>=limit:return 'think_limit'
                 if choice.get('finish_reason'):return choice['finish_reason']
     raise EOFError('Stream ended early. Use Continue.')
     
@@ -3521,6 +3559,8 @@ footer{padding:10px 0 13px}.box{padding:12px 14px;background:#1c1e29;border:1px 
 <p id=modelDetail></p>
 <div class=setting id=idleRow><label for=idle>Unload idle Splash after</label><select id=idle><option value=2>2 minutes</option><option value=5>5 minutes</option><option value=10 selected>10 minutes</option><option value=30>30 minutes</option><option value=60>1 hour</option><option value=0>Never</option></select></div>
 <p id=idleInfo>Click Apply to save. Only AVA’s own model unloads. Sending a message wakes it from the SSD.</p>
+<div class=setting><label for=thinkCap>Splash Think budget</label><select id=thinkCap><option value=512>512 tokens</option><option value=1024 selected>1,024 tokens</option><option value=2048>2,048 tokens</option><option value=4096>4,096 tokens</option></select></div>
+<p>If Think reaches this approximate limit before answering, AVA retries once in Quick with the same sources.</p>
 <div class=setting><label for=temperature>Sampling temperature</label><select id=temperature><option value="">Model default</option><option value=0>0 · Precise</option><option value=0.3>0.3</option><option value=0.6>0.6</option><option value=0.8>0.8</option><option value=1>1.0</option><option value=1.2>1.2 · Varied</option></select></div>
 <label class=setting>Continue long answers<input id=auto24 type=checkbox checked></label>
 <p>Older turns are shortened automatically. The complete chat stays on this Mac. Longer contexts can increase memory pressure.</p>
@@ -3790,7 +3830,7 @@ if(dictating)native('micOff');
 let q=$('msg').value.trim(),search=true,lookup=voiceRequest||attachment?'offline':$('web').value;
 const voiceTurn=voiceRequest;voiceRequest=false;
 if(!q)return $('msg').focus();
-if(!(!attachment&&/^(?:=|\/calc )/i.test(q))&&(!settings.model||JSON.stringify(config())!==JSON.stringify({engine:settings.engine,port:settings.port,ctx:settings.ctx,profile:settings.profile})||!$('models').value))return alert('Choose the model at the top of the window and click Apply to connect.');let body={...settings,q,search,lookup,mode:$('mode').value,auto:$('auto24').checked,memory:$('use24').checked,history:c.items.map(({role,text})=>({role,text})),...attachment, ...turnPrefs(q,voiceTurn)};
+if(!(!attachment&&/^(?:=|\/calc )/i.test(q))&&(!settings.model||JSON.stringify(config())!==JSON.stringify({engine:settings.engine,port:settings.port,ctx:settings.ctx,profile:settings.profile})||!$('models').value))return alert('Choose the model at the top of the window and click Apply to connect.');let body={...settings,q,search,lookup,thinkCap:Number($('thinkCap').value),mode:$('mode').value,auto:$('auto24').checked,memory:$('use24').checked,history:c.items.map(({role,text})=>({role,text})),...attachment, ...turnPrefs(q,voiceTurn)};
 let lastPaint=-Infinity,searchStart=0,success=false;$('researchTime').textContent='';ctrl=new AbortController();lock(true);let started=Date.now(),a={role:'assistant',text:'',mode:body.mode==='none'?'Quick':'Think'};
 if(body.recall)a.recalled=body.recall.split('\n').length;
 c.items.push({role:'user',text:q,file:attachment?.name,private:!!(attachment||lookup==='offline'||voiceTurn)},a);db=[c,...db.filter(x=>x!==c)];clearFile();$('msg').value=savedDraft;savedDraft='';$('msg').oninput();render();$('note').textContent='Checking local knowledge…';
@@ -3806,6 +3846,7 @@ if(x.completed&&a.steps){
     const step=a.steps.find(v=>!v.status&&v.label===x.completed);if(step)step.status=x.found?'found':'failed';
     liveResearch()
 }
+if(x.quickRetry)a.mode='Think → Quick';
 if(x.notice){if(/^Reading ·/.test(x.notice))orbPhase('Reading');if(/^(Web ·|Local only)/.test(x.notice))a.routing=x.notice;if(/^Web [123]\//.test(x.notice))orbPhase('Searching');a.notice=x.notice;$('note').textContent=x.notice}if(searchStart&&(x.sources||x.error)){
    a.searchSeconds=((Date.now()-searchStart)/1000).toFixed(1);
    $('researchTime').textContent='Research time · '+a.searchSeconds+'s (included in first text)';liveResearch();searchStart=0
@@ -3988,6 +4029,9 @@ async function pulse(){
  }catch{}
 }
 setInterval(()=>{if(!document.hidden)pulse()},4000);
+
+if(['512','1024','2048','4096'].includes(localStorage.avaThinkCap))$('thinkCap').value=localStorage.avaThinkCap;
+$('thinkCap').onchange=()=>{localStorage.avaThinkCap=$('thinkCap').value};
 """,
 'phone.html':r"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><meta name=theme-color content="#111119"><title>AVA</title>
 <style>
@@ -4610,6 +4654,25 @@ class Chat(unittest.TestCase):
                     a.answer(Sink(),dict(ctx=16384,mode='none',history=self.history,memory=auto,auto=auto),'m','sys','q')
                 self.assertEqual(len(calls),5 if auto else 2)
                 self.assertTrue(events[-1]['done'])
+    def test_technical_lookup(self):
+        d=dict(q='My hardware M4 16 GB. 13–16 tokens/sec. Research how Splash, llama.cpp and MLX work. Use live internet sources.\n- Full offline operation\n- 25 tokens/sec',lookup='auto')
+        self.assertEqual(len(a.discovery.plan(d)),3)
+        for field in [dict(lookup='offline'),dict(doc='file'),dict(q=d['q']+' stay local'),dict(q=d['q']+' password')]:
+            self.assertFalse(a.discovery.plan(dict(d,**field)))
+    def test_think_retry(self):
+        events=[];modes=[]
+        class Sink:
+            def emit(self,**kw):events.append(kw)
+        def fake(out,d,model,msgs,budget):
+            modes.append(d['mode'])
+            if d['mode']=='none':
+                out.emit(text='answer')
+                return 'stop'
+            return a.relay_lines(out,'splash',[b'data: '+json.dumps(dict(choices=[dict(delta=dict(reasoning_content='a'*1800))])).encode()])
+        with patch.object(a,'stream',fake):
+            a.answer(Sink(),dict(ctx=16384,mode='high',engine='splash',thinkCap=512,history=[]),'m','sys','q')
+        self.assertEqual(modes,['high','none'])
+        self.assertEqual([e['text'] for e in events if 'text' in e],['answer'])
     def test_splash_profiles(self):
         with patch.object(Path,'is_mount',return_value=True),patch.object(Path,'is_file',return_value=True),patch.object(a.shutil,'which',return_value='splash'),patch.object(a.sp,'Popen') as pop,patch.object(a,'models',side_effect=[ConnectionRefusedError(),['a'],['b']]):
             pop.return_value.poll.return_value=None
