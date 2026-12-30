@@ -1,10 +1,10 @@
-# AVA Studio 3.1 for Mac
+# AVA Studio 3.2 for Mac
 
 This directory contains the local personal assistant. The desktop release is independent of the AVA business project.
 
 ## Update
 
-Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 3.1 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
+Finish active tasks and export important chats. In the AVA menu choose **Check GitHub for Updates…**, confirm 3.2 and let AVA reopen. This needs GitHub CLI access to this private repository. The optional launch check still asks before installing.
 
 The updater preserves the app path, bundle identifier and chat storage origin. It compiles a temporary app, verifies its local signature, checks both interfaces in JavaScriptCore and exercises temporary folder access before replacing the app. It saves a ZIP of the previous app in the matching folder under ~/Library/Application Support. Chats, models and documents are separate from that backup. If replacement or the macOS open command fails, the updater restores the old app. For a later startup failure, quit AVA, move the new app aside and restore the unzipped backup to its original location.
 
@@ -24,6 +24,10 @@ From the folder containing Update_AVA.py, choose the relevant command.
 | Extract readable code and tests to a new folder | `python3 Update_AVA.py --extract AVA-source` |
 
 **Check SSD for Updates…** reads /Volumes/AI_Models/AVA/Updates/Update_AVA.py and asks for a trusted SHA-256. The GitHub menu retrieves desktop/Update_AVA.py from feature/desktop-updates and trusts that branch. Neither update changes your model files.
+
+## Local calculator
+
+In Mac chat with no attachment, enter /calc 13% of 250 or = (90*4)+(30*8)+(80*4)+(100*3). Expect 32.5 and 1220. Calculations bypass model and web lookup for that turn. Plain arithmetic can also trigger this automatically. Use decimal points without thousands separators. Exponents must be integers from -32 to 32. Repeating decimals include the exact fraction. No general Python execution.
 
 ## First task
 
